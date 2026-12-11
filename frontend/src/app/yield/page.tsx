@@ -5,7 +5,8 @@ import { TrendingUp } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { useNotifications } from "@/context/NotificationContext";
-import { API_URL } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
+import RouteGuard from "@/components/RouteGuard";
 import { PageHeader, ErrorState, LoadingState } from "@/components/ui/Primitives";
 import { SimpleBarList } from "@/components/SimpleCharts";
 
@@ -35,7 +36,7 @@ interface YieldResult {
   };
 }
 
-export default function YieldPage() {
+function YieldInner() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const { pushNotification } = useNotifications();
@@ -53,7 +54,7 @@ export default function YieldPage() {
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_URL}/yield/options`)
+    apiFetch("/yield/options")
       .then((r) => {
         if (!r.ok) throw new Error("Failed to load yield dropdown options");
         return r.json();
@@ -104,7 +105,7 @@ export default function YieldPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_URL}/yield`, {
+      const res = await apiFetch("/yield", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -320,5 +321,13 @@ export default function YieldPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function YieldPage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "admin"]}>
+      <YieldInner />
+    </RouteGuard>
   );
 }

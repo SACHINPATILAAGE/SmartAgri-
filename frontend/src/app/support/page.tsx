@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { HelpCircle, PhoneCall, BookOpen, ShieldAlert, ArrowRight } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { getRoleHomePath } from "@/lib/api";
 import { PageHeader } from "@/components/ui/Primitives";
 
 export default function SupportPage() {
+  const { user } = useAuth();
+  const canAskExpert = user && (user.role === "farmer" || user.role === "admin");
   return (
     <div className="space-y-6">
       <PageHeader
@@ -54,12 +58,22 @@ export default function SupportPage() {
               <strong>Voice Advisory:</strong> Works in Google Chrome with Web Speech API in English, हिंदी, and मराठी.
             </li>
           </ul>
-          <Link
-            href="/advise"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
-          >
-            Open Ask Expert Chatbot <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          {canAskExpert ? (
+            <Link
+              href="/advise"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
+            >
+              Open Ask Expert Chatbot <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          ) : (
+            <Link
+              href={user ? getRoleHomePath(user.role) : "/login"}
+              className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-700"
+            >
+              {user ? "Return to My Dashboard" : "Sign In for Full Access"}{" "}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </div>
       </div>
 

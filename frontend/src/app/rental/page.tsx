@@ -14,19 +14,17 @@ import {
   Navigation,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { useAuth } from "@/context/AuthContext";
 import { useLocation } from "@/context/LocationContext";
-import { createClient } from "@/lib/supabase/client";
-import { DEMO_EQUIPMENT, DemoEquipment } from "@/lib/config";
+import { DemoEquipment } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
 import MaharashtraMap, { haversineKm } from "@/components/MaharashtraMap";
+import RouteGuard from "@/components/RouteGuard";
 import { PageHeader, ErrorState, LoadingState, EmptyState } from "@/components/ui/Primitives";
 
 const EQUIPMENT_TYPES = ["All", "Tractor", "Rotavator", "Harvester", "Sprayer", "Seeder", "Thresher"];
-const DEMO_EQ_KEY = "smart_agri_demo_equipment";
 
-export default function RentalListPage() {
+function RentalListInner() {
   const { t } = useLanguage();
-  const { supabaseReady } = useAuth();
   const { lat: userLat, lon: userLon, gpsStatus, detectGps } = useLocation();
   const [items, setItems] = useState<DemoEquipment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,35 +40,16 @@ export default function RentalListPage() {
     async function load() {
       setLoading(true);
       setError(null);
-      if (!supabaseReady) {
-        const stored = window.localStorage.getItem(DEMO_EQ_KEY);
-        if (stored) {
-          try {
-            setItems(JSON.parse(stored));
-            setLoading(false);
-            return;
-          } catch {
-            // fallback
-          }
-        }
-        window.localStorage.setItem(DEMO_EQ_KEY, JSON.stringify(DEMO_EQUIPMENT));
-        setItems(DEMO_EQUIPMENT);
-        setLoading(false);
-        return;
-      }
-
       try {
-        const supabase = createClient();
-        const { data, error: dbErr } = await supabase
-          .from("equipment")
-          .select("*")
-          .order("created_at", { ascending: false });
-        if (dbErr) throw dbErr;
-        if (!active) return;
-        setItems((data as DemoEquipment[]) || []);
+        const res = await apiFetch("/equipment");
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.detail || `Failed to load equipment (${res.status})`);
+        }
+        const data = await res.json();
+        if (active) setItems((data.items as DemoEquipment[]) || []);
       } catch (err) {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : t.common.error);
+        if (active) setError(err instanceof Error ? err.message : t.common.error);
       } finally {
         if (active) setLoading(false);
       }
@@ -79,7 +58,7 @@ export default function RentalListPage() {
     return () => {
       active = false;
     };
-  }, [supabaseReady, t.common.error]);
+  }, [t.common.error]);
 
   const enriched = useMemo(() => {
     return items.map((item) => {
@@ -150,7 +129,6 @@ export default function RentalListPage() {
         }
       />
 
-      {/* Interactive Map */}
       {!loading && filtered.length > 0 && (
         <MaharashtraMap
           centerLat={userLat}
@@ -163,9 +141,7 @@ export default function RentalListPage() {
       )}
 
       <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
-
-        {/* Search & Filters */}
-        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
           <div className="relative md:col-span-2">
             <Search className="absolute left-3.5 top-3 h-4 w-4 text-emerald-600" />
             <input
@@ -202,10 +178,11 @@ export default function RentalListPage() {
               key={type}
               type="button"
               onClick={() => setSelectedType(type)}
-              className={`rounded-xl px-3 py-2 text-xs font-bold transition ${selectedType === type
+              className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
+                selectedType === type
                   ? "bg-emerald-600 text-white"
                   : "border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
-                }`}
+              }`}
             >
               {type === "All" ? t.rental.allTypes : type}
             </button>
@@ -249,12 +226,13 @@ export default function RentalListPage() {
                       {item.type} · {item.distanceKm.toFixed(1)} km
                     </span>
                     <span
-                      className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold shadow-sm ${vStatus === "verified"
+                      className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold shadow-sm ${
+                        vStatus === "verified"
                           ? "bg-emerald-600 text-white"
                           : vStatus === "rejected"
-                            ? "bg-red-600 text-white"
-                            : "bg-amber-500 text-white"
-                        }`}
+                          ? "bg-red-600 text-white"
+                          : "bg-amber-500 text-white"
+                      }`}
                     >
                       {vStatus === "verified" ? (
                         <ShieldCheck className="h-3.5 w-3.5" />
@@ -304,5 +282,13 @@ export default function RentalListPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function RentalListPage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "owner", "admin"]}>
+      <RentalListInner />
+    </RouteGuard>
   );
 }

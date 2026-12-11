@@ -11,7 +11,8 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useNotifications } from "@/context/NotificationContext";
-import { API_URL } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
+import RouteGuard from "@/components/RouteGuard";
 import { PageHeader, ErrorState, LoadingState } from "@/components/ui/Primitives";
 
 interface DiseasePrediction {
@@ -35,7 +36,7 @@ interface SupportedInfo {
   disclaimer: string;
 }
 
-export default function DiseasePage() {
+function DiseaseInner() {
   const { t } = useLanguage();
   const { pushNotification } = useNotifications();
   const [supportedInfo, setSupportedInfo] = useState<SupportedInfo | null>(null);
@@ -49,7 +50,7 @@ export default function DiseasePage() {
   const cameraInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/disease/supported`)
+    apiFetch("/disease/supported")
       .then((r) => (r.ok ? r.json() : null))
       .then((data: SupportedInfo | null) => {
         if (data) setSupportedInfo(data);
@@ -74,7 +75,7 @@ export default function DiseasePage() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const res = await fetch(`${API_URL}/disease`, {
+      const res = await apiFetch("/disease", {
         method: "POST",
         body: formData,
       });
@@ -289,5 +290,13 @@ export default function DiseasePage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function DiseasePage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "admin"]}>
+      <DiseaseInner />
+    </RouteGuard>
   );
 }

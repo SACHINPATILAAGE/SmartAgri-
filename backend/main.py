@@ -9,7 +9,7 @@ import pickle
 from typing import Any, Optional
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
 import numpy as np
@@ -28,7 +28,9 @@ except ImportError:
     ResNet9 = None  # type: ignore[assignment]
     TORCH_AVAILABLE = False
 
+from auth_rbac import init_platform_db, require_roles
 from ml.build_remedies import main as build_remedies_json
+from routes_platform import router as platform_router
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
@@ -200,6 +202,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+app.include_router(platform_router)
 
 
 class AppState:
@@ -284,6 +287,7 @@ def load_price_and_dss_assets() -> None:
 
 @app.on_event("startup")
 def on_startup() -> None:
+    init_platform_db()
     load_disease_assets()
     train_crop_recommender()
     load_yield_assets()
@@ -305,7 +309,9 @@ def health() -> dict[str, Any]:
 
 
 @app.get("/disease/supported")
-def get_supported_disease_classes() -> dict[str, Any]:
+def get_supported_disease_classes(
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     supported_crops = sorted({parse_disease_label(c)[0] for c in DISEASE_CLASSES})
     return {
         "supported_classes_count": len(DISEASE_CLASSES),
@@ -363,7 +369,10 @@ def build_tta_batch(image: Image.Image) -> Any:
 
 
 @app.post("/disease")
-async def predict_disease(file: UploadFile = File(...)) -> dict[str, Any]:
+async def predict_disease(
+    file: UploadFile = File(...),
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     if state_store.disease_model is None or not TORCH_AVAILABLE:
         raise HTTPException(status_code=503, detail="Disease model not loaded")
 
@@ -495,7 +504,10 @@ async def fetch_open_meteo_weather(
 
 
 @app.post("/recommend")
-async def recommend_crop(payload: RecommendRequest) -> dict[str, Any]:
+async def recommend_crop(
+    payload: RecommendRequest,
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     if state_store.crop_model is None:
         raise HTTPException(status_code=503, detail="Crop recommendation model not loaded")
 
@@ -565,7 +577,9 @@ async def recommend_crop(payload: RecommendRequest) -> dict[str, Any]:
 
 
 @app.get("/yield/options")
-def get_yield_options() -> dict[str, Any]:
+def get_yield_options(
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     art = state_store.yield_artifact
     if art is not None:
         return {
@@ -590,7 +604,10 @@ def get_yield_options() -> dict[str, Any]:
 
 
 @app.post("/yield")
-def predict_yield(payload: YieldRequest) -> dict[str, Any]:
+def predict_yield(
+    payload: YieldRequest,
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     state_name = payload.state.strip()
     crop_name = payload.crop.strip()
     season_name = payload.season.strip()
@@ -705,7 +722,10 @@ def get_cached_advice(question: str, lang: str) -> str:
 
 
 @app.post("/advise")
-def advise_farmer(payload: AdviseRequest) -> dict[str, Any]:
+def advise_farmer(
+    payload: AdviseRequest,
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     api_key = os.getenv("GEMINI_API_KEY", "").strip()
     lang_label = LANG_NAMES.get(payload.lang, "English")
 
@@ -755,7 +775,9 @@ MONTH_NUM_MAP = {
 
 
 @app.get("/prices/options")
-def get_price_options() -> dict[str, Any]:
+def get_price_options(
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     art = state_store.price_artifact
     if art is None:
         raise HTTPException(status_code=503, detail="Market price model not loaded")
@@ -773,7 +795,10 @@ def get_price_options() -> dict[str, Any]:
 
 
 @app.post("/prices/predict")
-def predict_market_price(payload: PricePredictRequest) -> dict[str, Any]:
+def predict_market_price(
+    payload: PricePredictRequest,
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     art = state_store.price_artifact
     if art is None:
         raise HTTPException(status_code=503, detail="Market price model not loaded")
@@ -855,13 +880,23 @@ def predict_market_price(payload: PricePredictRequest) -> dict[str, Any]:
     }
 
 
+@app.get("/public/locations")
+def get_public_locations() -> dict[str, Any]:
+    return state_store.mh_locations or {"state": "Maharashtra", "districts": {}}
+
+
 @app.get("/dss/locations")
-def get_dss_locations() -> dict[str, Any]:
+def get_dss_locations(
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     return state_store.mh_locations or {"state": "Maharashtra", "districts": {}}
 
 
 @app.get("/dss/district-stats")
-def get_district_stats(district: str = "PUNE") -> dict[str, Any]:
+def get_district_stats(
+    district: str = "PUNE",
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     df = state_store.mh_district_df
     if df is None:
         raise HTTPException(status_code=503, detail="Maharashtra district dataset not loaded")
@@ -969,7 +1004,10 @@ CROP_HIST_NAME_MAP = {
 
 
 @app.post("/dss/recommend")
-async def dss_recommend(payload: DssRecommendRequest) -> dict[str, Any]:
+async def dss_recommend(
+    payload: DssRecommendRequest,
+    _: dict[str, Any] = Depends(require_roles("farmer", "admin")),
+) -> dict[str, Any]:
     if state_store.crop_model is None:
         raise HTTPException(status_code=503, detail="Crop recommendation model not loaded")
 
@@ -1089,7 +1127,9 @@ async def dss_recommend(payload: DssRecommendRequest) -> dict[str, Any]:
 
 
 @app.get("/models/metrics")
-def get_model_metrics() -> dict[str, Any]:
+def get_model_metrics(
+    _: dict[str, Any] = Depends(require_roles("admin")),
+) -> dict[str, Any]:
     return {
         "evaluation_report": state_store.eval_report,
         "models_loaded": {

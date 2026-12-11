@@ -5,7 +5,8 @@ import { Sprout, CloudSun, Droplets, Thermometer, Info } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useLocation } from "@/context/LocationContext";
 import { useNotifications } from "@/context/NotificationContext";
-import { API_URL } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
+import RouteGuard from "@/components/RouteGuard";
 import { PageHeader, ErrorState, LoadingState } from "@/components/ui/Primitives";
 
 interface RecommendResponse {
@@ -27,7 +28,7 @@ interface RecommendResponse {
   soil_input: { N: number; P: number; K: number; ph: number };
 }
 
-export default function RecommendPage() {
+function RecommendInner() {
   const { t } = useLanguage();
   const { district, taluka } = useLocation();
   const { pushNotification } = useNotifications();
@@ -53,7 +54,7 @@ export default function RecommendPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_URL}/recommend`, {
+      const res = await apiFetch("/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -270,5 +271,13 @@ export default function RecommendPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function RecommendPage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "admin"]}>
+      <RecommendInner />
+    </RouteGuard>
   );
 }

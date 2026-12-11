@@ -59,9 +59,9 @@ export function LocationProvider({ children }: { children: React.ReactNode }) {
   const [gpsActive, setGpsActive] = useState(false);
   const [gpsStatus, setGpsStatus] = useState("Pune District");
 
-  // Fetch Maharashtra 35-district reference once
+  // Fetch Maharashtra 35-district reference once (public geographic index)
   useEffect(() => {
-    fetch(`${API_URL}/dss/locations`)
+    fetch(`${API_URL}/public/locations`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { districts?: Record<string, DistrictMeta> } | null) => {
         if (data?.districts) setDistrictsMap(data.districts);

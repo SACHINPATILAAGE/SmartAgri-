@@ -5,7 +5,8 @@ import { IndianRupee, TrendingUp, Info } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useLocation } from "@/context/LocationContext";
 import { useNotifications } from "@/context/NotificationContext";
-import { API_URL } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
+import RouteGuard from "@/components/RouteGuard";
 import { SimpleBarList, SimpleLineChart } from "@/components/SimpleCharts";
 import { PageHeader, ErrorState, LoadingState } from "@/components/ui/Primitives";
 
@@ -53,7 +54,7 @@ interface PricePrediction {
   data_coverage_note: string;
 }
 
-export default function PricesPage() {
+function PricesInner() {
   const { t } = useLanguage();
   const { district: sharedDistrict } = useLocation();
   const { pushNotification } = useNotifications();
@@ -73,7 +74,7 @@ export default function PricesPage() {
 
   useEffect(() => {
     let active = true;
-    fetch(`${API_URL}/prices/options`)
+    apiFetch("/prices/options")
       .then((r) => {
         if (!r.ok) throw new Error("Failed to load APMC market options");
         return r.json();
@@ -119,7 +120,7 @@ export default function PricesPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_URL}/prices/predict`, {
+      const res = await apiFetch("/prices/predict", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -378,6 +379,14 @@ export default function PricesPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function PricesPage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "admin"]}>
+      <PricesInner />
+    </RouteGuard>
   );
 }
 

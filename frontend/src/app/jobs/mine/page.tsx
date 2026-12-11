@@ -3,13 +3,10 @@
 import { useEffect, useState } from "react";
 import { Check, ClipboardList, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { useAuth } from "@/context/AuthContext";
-import { createClient } from "@/lib/supabase/client";
-import { DEMO_JOBS, DemoJob, DemoApplication } from "@/lib/config";
+import { DemoJob } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
+import RouteGuard from "@/components/RouteGuard";
 import { PageHeader, LoadingState, ErrorState, EmptyState } from "@/components/ui/Primitives";
-
-const DEMO_JOBS_KEY = "smart_agri_demo_jobs";
-const DEMO_APPS_KEY = "smart_agri_demo_applications";
 
 interface JobWithApps extends DemoJob {
   applications: {
@@ -22,9 +19,8 @@ interface JobWithApps extends DemoJob {
   }[];
 }
 
-export default function MyJobsPage() {
+function MyJobsInner() {
   const { t } = useLanguage();
-  const { user, supabaseReady } = useAuth();
   const [jobs, setJobs] = useState<JobWithApps[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -32,76 +28,16 @@ export default function MyJobsPage() {
   useEffect(() => {
     let active = true;
     async function load() {
-      if (!user) {
-        setLoading(false);
-        return;
-      }
       setLoading(true);
       setError(null);
-
-      if (!supabaseReady) {
-        const jRaw = window.localStorage.getItem(DEMO_JOBS_KEY);
-        const jList: DemoJob[] = jRaw ? JSON.parse(jRaw) : DEMO_JOBS;
-        const aRaw = window.localStorage.getItem(DEMO_APPS_KEY);
-        const aList: DemoApplication[] = aRaw ? JSON.parse(aRaw) : [];
-
-        const mine = jList
-          .filter((j) => j.farmer_id === user.id || j.farmer_id === null)
-          .map((j) => ({
-            ...j,
-            applications: aList.filter((a) => a.job_id === j.id),
-          }));
-
-        if (active) {
-          setJobs(mine);
-          setLoading(false);
-        }
-        return;
-      }
-
       try {
-        const supabase = createClient();
-        const { data: myJobs, error: jErr } = await supabase
-          .from("jobs")
-          .select("*")
-          .eq("farmer_id", user.id)
-          .order("created_at", { ascending: false });
-        if (jErr) throw jErr;
-
-        const jobIds = (myJobs || []).map((j: DemoJob) => j.id);
-        let appsRows: {
-          id: string;
-          job_id: string;
-          worker_id: string;
-          note: string;
-          status: string;
-          profiles?: { name?: string; village?: string } | null;
-        }[] = [];
-
-        if (jobIds.length > 0) {
-          const { data: aData, error: aErr } = await supabase
-            .from("applications")
-            .select("id, job_id, worker_id, note, status, profiles(name, village)")
-            .in("job_id", jobIds);
-          if (aErr) throw aErr;
-          appsRows = (aData as typeof appsRows) || [];
+        const res = await apiFetch("/jobs/mine");
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.detail || `Failed to load jobs (${res.status})`);
         }
-
-        const merged: JobWithApps[] = (myJobs || []).map((j: DemoJob) => ({
-          ...j,
-          applications: appsRows
-            .filter((a) => a.job_id === j.id)
-            .map((a) => ({
-              id: a.id,
-              worker_id: a.worker_id,
-              worker_name: a.profiles?.name || "Worker",
-              worker_village: a.profiles?.village || "Pune",
-              note: a.note || "",
-              status: a.status,
-            })),
-        }));
-
-        if (active) setJobs(merged);
+        const data = await res.json();
+        if (active) setJobs((data.jobs as JobWithApps[]) || []);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : t.common.error);
       } finally {
@@ -112,7 +48,7 @@ export default function MyJobsPage() {
     return () => {
       active = false;
     };
-  }, [supabaseReady, user, t.common.error]);
+  }, [t.common.error]);
 
   const updateApplicationStatus = async (
     jobId: string,
@@ -121,22 +57,15 @@ export default function MyJobsPage() {
   ) => {
     setError(null);
     try {
-      if (!supabaseReady) {
-        const aRaw = window.localStorage.getItem(DEMO_APPS_KEY);
-        const aList: DemoApplication[] = aRaw ? JSON.parse(aRaw) : [];
-        const updatedApps = aList.map((a) =>
-          a.id === appId ? { ...a, status: nextStatus } : a
-        );
-        window.localStorage.setItem(DEMO_APPS_KEY, JSON.stringify(updatedApps));
-      } else {
-        const supabase = createClient();
-        const { error: updErr } = await supabase
-          .from("applications")
-          .update({ status: nextStatus })
-          .eq("id", appId);
-        if (updErr) throw updErr;
+      const res = await apiFetch(`/applications/${appId}/status`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.detail || "Failed to update application");
       }
-
       setJobs((prev) =>
         prev.map((j) =>
           j.id === jobId
@@ -172,11 +101,7 @@ export default function MyJobsPage() {
       <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
         {error && <div className="mb-4"><ErrorState message={error} /></div>}
 
-        {!user ? (
-          <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-            {t.common.loginRequired}
-          </div>
-        ) : loading ? (
+        {loading ? (
           <LoadingState label={t.common.loading} />
         ) : jobs.length === 0 ? (
           <EmptyState
@@ -204,9 +129,7 @@ export default function MyJobsPage() {
                 </div>
 
                 {job.applications.length === 0 ? (
-                  <div className="mt-3 text-xs text-emerald-700">
-                    No applications yet.
-                  </div>
+                  <div className="mt-3 text-xs text-emerald-700">No applications yet.</div>
                 ) : (
                   <div className="mt-4 space-y-2">
                     {job.applications.map((app) => (
@@ -274,3 +197,10 @@ export default function MyJobsPage() {
   );
 }
 
+export default function MyJobsPage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "admin"]}>
+      <MyJobsInner />
+    </RouteGuard>
+  );
+}

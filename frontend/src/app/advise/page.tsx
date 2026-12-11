@@ -11,7 +11,8 @@ import {
   Square,
 } from "lucide-react";
 import { useLanguage, Lang } from "@/context/LanguageContext";
-import { API_URL } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
+import RouteGuard from "@/components/RouteGuard";
 import { PageHeader, ErrorState } from "@/components/ui/Primitives";
 
 interface ChatMessage {
@@ -57,7 +58,7 @@ interface SpeechRecognitionInstance {
   onend: (() => void) | null;
 }
 
-export default function AdvisePage() {
+function AdviseInner() {
   const { lang, setLang, t } = useLanguage();
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -81,7 +82,7 @@ export default function AdvisePage() {
     setLoading(true);
 
     try {
-      const res = await fetch(`${API_URL}/advise`, {
+      const res = await apiFetch("/advise", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ question: trimmed, lang }),
@@ -312,6 +313,14 @@ export default function AdvisePage() {
         </form>
       </div>
     </div>
+  );
+}
+
+export default function AdvisePage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "admin"]}>
+      <AdviseInner />
+    </RouteGuard>
   );
 }
 

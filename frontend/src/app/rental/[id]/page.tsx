@@ -11,13 +11,10 @@ import {
   Tractor,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
-import { useAuth } from "@/context/AuthContext";
-import { createClient } from "@/lib/supabase/client";
-import { DEMO_EQUIPMENT, DemoEquipment } from "@/lib/config";
+import { DemoEquipment } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
+import RouteGuard from "@/components/RouteGuard";
 import { PageHeader, LoadingState, ErrorState } from "@/components/ui/Primitives";
-
-const DEMO_EQ_KEY = "smart_agri_demo_equipment";
-const DEMO_BOOKINGS_KEY = "smart_agri_demo_bookings";
 
 interface BookingRow {
   id: string;
@@ -28,11 +25,10 @@ interface BookingRow {
   status: string;
 }
 
-export default function EquipmentDetailPage() {
+function EquipmentDetailInner() {
   const params = useParams<{ id: string }>();
   const id = params?.id;
   const { t } = useLanguage();
-  const { user, supabaseReady } = useAuth();
 
   const [item, setItem] = useState<DemoEquipment | null>(null);
   const [bookings, setBookings] = useState<BookingRow[]>([]);
@@ -51,42 +47,24 @@ export default function EquipmentDetailPage() {
     async function load() {
       if (!id) return;
       setLoading(true);
-      if (!supabaseReady) {
-        const stored = window.localStorage.getItem(DEMO_EQ_KEY);
-        const list: DemoEquipment[] = stored ? JSON.parse(stored) : DEMO_EQUIPMENT;
-        const found = list.find((x) => x.id === id) || null;
-        const bRaw = window.localStorage.getItem(DEMO_BOOKINGS_KEY);
-        const allB: BookingRow[] = bRaw ? JSON.parse(bRaw) : [];
-        if (active) {
-          setItem(found);
-          setBookings(allB.filter((b) => b.equipment_id === id));
-          setLoading(false);
-        }
-        return;
-      }
-
+      setError(null);
       try {
-        const supabase = createClient();
-        const { data, error: dbErr } = await supabase
-          .from("equipment")
-          .select("*")
-          .eq("id", id)
-          .single();
-        if (dbErr) throw dbErr;
-        if (!active) return;
-        setItem(data as DemoEquipment);
-
-        if (user) {
-          const { data: bData } = await supabase
-            .from("bookings")
-            .select("*")
-            .eq("equipment_id", id)
-            .order("created_at", { ascending: false });
-          if (active && bData) setBookings(bData as BookingRow[]);
+        const [eqRes, bkRes] = await Promise.all([
+          apiFetch(`/equipment/${id}`),
+          apiFetch(`/bookings?equipment_id=${encodeURIComponent(id)}`),
+        ]);
+        if (!eqRes.ok) {
+          const errBody = await eqRes.json().catch(() => ({}));
+          throw new Error(errBody.detail || "Equipment listing not found");
+        }
+        const eqData = (await eqRes.json()) as DemoEquipment;
+        const bkData = bkRes.ok ? await bkRes.json() : { bookings: [] };
+        if (active) {
+          setItem(eqData);
+          setBookings(bkData.bookings || []);
         }
       } catch (err) {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : t.common.error);
+        if (active) setError(err instanceof Error ? err.message : t.common.error);
       } finally {
         if (active) setLoading(false);
       }
@@ -95,7 +73,7 @@ export default function EquipmentDetailPage() {
     return () => {
       active = false;
     };
-  }, [id, supabaseReady, user, t.common.error]);
+  }, [id, t.common.error]);
 
   const totalDays = useMemo(() => {
     const s = new Date(startDate);
@@ -110,10 +88,6 @@ export default function EquipmentDetailPage() {
   const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!item) return;
-    if (!user) {
-      setError(t.common.loginRequired);
-      return;
-    }
     if (totalDays <= 0) {
       setError("End date must be on or after start date.");
       return;
@@ -123,40 +97,21 @@ export default function EquipmentDetailPage() {
     setError(null);
     setSuccessMsg(null);
     try {
-      if (!supabaseReady) {
-        const bRaw = window.localStorage.getItem(DEMO_BOOKINGS_KEY);
-        const allB: BookingRow[] = bRaw ? JSON.parse(bRaw) : [];
-        const newB: BookingRow = {
-          id: `demo-bk-${Date.now()}`,
+      const res = await apiFetch("/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           equipment_id: item.id,
           start_date: startDate,
           end_date: endDate,
-          total_price: totalPrice,
-          status: "confirmed",
-        };
-        const updated = [newB, ...allB];
-        window.localStorage.setItem(DEMO_BOOKINGS_KEY, JSON.stringify(updated));
-        setBookings((prev) => [newB, ...prev]);
-        setSuccessMsg(`Booking confirmed for ${totalDays} day(s) · ₹${totalPrice}`);
-        return;
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail || `Booking failed (${res.status})`);
       }
-
-      const supabase = createClient();
-      const { data: inserted, error: insertErr } = await supabase
-        .from("bookings")
-        .insert({
-          equipment_id: item.id,
-          farmer_id: user.id,
-          start_date: startDate,
-          end_date: endDate,
-          total_price: totalPrice,
-          status: "confirmed",
-        })
-        .select()
-        .single();
-      if (insertErr) throw insertErr;
-      setBookings((prev) => [inserted as BookingRow, ...prev]);
-      setSuccessMsg(`Booking confirmed for ${totalDays} day(s) · ₹${totalPrice}`);
+      setBookings((prev) => [data.booking as BookingRow, ...prev]);
+      setSuccessMsg(`Booking confirmed for ${totalDays} day(s) · ₹${data.booking.total_price}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.error);
     } finally {
@@ -182,7 +137,7 @@ export default function EquipmentDetailPage() {
             { label: "Details" },
           ]}
         />
-        <ErrorState message="Equipment listing not found." />
+        <ErrorState message={error || "Equipment listing not found."} />
       </div>
     );
   }
@@ -207,11 +162,7 @@ export default function EquipmentDetailPage() {
           <div className="h-64 overflow-hidden rounded-2xl bg-emerald-100">
             {item.image_url ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={item.image_url}
-                alt={item.name}
-                className="h-full w-full object-cover"
-              />
+              <img src={item.image_url} alt={item.name} className="h-full w-full object-cover" />
             ) : (
               <div className="flex h-full items-center justify-center text-emerald-500">
                 <Tractor className="h-16 w-16" />
@@ -227,20 +178,15 @@ export default function EquipmentDetailPage() {
               <MapPin className="h-4 w-4" />
               {item.village} · Owner: {item.owner_name}
             </div>
-            <p className="mt-3 text-sm leading-relaxed text-emerald-900">
-              {item.description}
-            </p>
+            <p className="mt-3 text-sm leading-relaxed text-emerald-900">{item.description}</p>
             <div className="mt-4 flex items-center text-2xl font-extrabold text-emerald-900">
               <IndianRupee className="h-5 w-5" />
               {item.price_per_day}
-              <span className="ml-1 text-sm font-medium text-emerald-700">
-                {t.rental.perDay}
-              </span>
+              <span className="ml-1 text-sm font-medium text-emerald-700">{t.rental.perDay}</span>
             </div>
           </div>
         </div>
 
-        {/* Booking Form */}
         <div className="flex flex-col justify-between rounded-2xl border border-emerald-100 bg-emerald-50/60 p-5">
           <form onSubmit={handleBook} className="space-y-4">
             <h2 className="flex items-center gap-2 text-lg font-bold text-emerald-950">
@@ -337,3 +283,10 @@ export default function EquipmentDetailPage() {
   );
 }
 
+export default function EquipmentDetailPage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "owner", "admin"]}>
+      <EquipmentDetailInner />
+    </RouteGuard>
+  );
+}

@@ -14,25 +14,25 @@ import {
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { useNotifications } from "@/context/NotificationContext";
-import { createClient } from "@/lib/supabase/client";
-import { DEMO_JOBS, DemoJob, DemoApplication } from "@/lib/config";
+import { DemoJob } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
+import RouteGuard from "@/components/RouteGuard";
 import { PageHeader, ErrorState, LoadingState, EmptyState } from "@/components/ui/Primitives";
 
-const DEMO_JOBS_KEY = "smart_agri_demo_jobs";
-const DEMO_APPS_KEY = "smart_agri_demo_applications";
+interface JobRow extends DemoJob {
+  my_application_status?: string | null;
+}
 
-export default function JobsPage() {
+function JobsInner() {
   const { t } = useLanguage();
-  const { user, supabaseReady } = useAuth();
-  const { pushNotification } = useNotifications();
+  const { user } = useAuth();
+  const { refreshNotifications } = useNotifications();
 
-  const [jobs, setJobs] = useState<DemoJob[]>([]);
-  const [appliedJobIds, setAppliedJobIds] = useState<Record<string, string>>({});
+  const [jobs, setJobs] = useState<JobRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showPostForm, setShowPostForm] = useState(false);
 
-  // Post job fields
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [village, setVillage] = useState(user?.village || "Baramati");
@@ -43,56 +43,22 @@ export default function JobsPage() {
   const [workersNeeded, setWorkersNeeded] = useState("4");
   const [posting, setPosting] = useState(false);
 
+  const canPost = user?.role === "farmer" || user?.role === "admin";
+  const isWorker = user?.role === "worker";
+
   useEffect(() => {
     let active = true;
     async function load() {
       setLoading(true);
       setError(null);
-
-      if (!supabaseReady) {
-        const jRaw = window.localStorage.getItem(DEMO_JOBS_KEY);
-        const jList: DemoJob[] = jRaw ? JSON.parse(jRaw) : DEMO_JOBS;
-        if (!jRaw) window.localStorage.setItem(DEMO_JOBS_KEY, JSON.stringify(DEMO_JOBS));
-
-        const aRaw = window.localStorage.getItem(DEMO_APPS_KEY);
-        const aList: DemoApplication[] = aRaw ? JSON.parse(aRaw) : [];
-        const map: Record<string, string> = {};
-        aList
-          .filter((a) => !user || a.worker_id === user.id)
-          .forEach((a) => {
-            map[a.job_id] = a.status;
-          });
-
-        if (active) {
-          setJobs(jList);
-          setAppliedJobIds(map);
-          setLoading(false);
-        }
-        return;
-      }
-
       try {
-        const supabase = createClient();
-        const { data: jobsData, error: jErr } = await supabase
-          .from("jobs")
-          .select("*")
-          .order("created_at", { ascending: false });
-        if (jErr) throw jErr;
-
-        const map: Record<string, string> = {};
-        if (user) {
-          const { data: appsData } = await supabase
-            .from("applications")
-            .select("job_id, status")
-            .eq("worker_id", user.id);
-          (appsData || []).forEach((a: { job_id: string; status: string }) => {
-            map[a.job_id] = a.status;
-          });
+        const res = await apiFetch("/jobs");
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(errBody.detail || `Failed to load jobs (${res.status})`);
         }
-        if (active) {
-          setJobs((jobsData as DemoJob[]) || []);
-          setAppliedJobIds(map);
-        }
+        const data = await res.json();
+        if (active) setJobs((data.jobs as JobRow[]) || []);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : t.common.error);
       } finally {
@@ -103,60 +69,34 @@ export default function JobsPage() {
     return () => {
       active = false;
     };
-  }, [supabaseReady, user, t.common.error]);
+  }, [t.common.error]);
 
   const handlePostJob = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) {
-      setError(t.common.loginRequired);
-      return;
-    }
+    if (!canPost) return;
     setPosting(true);
     setError(null);
     try {
-      if (!supabaseReady) {
-        const newJob: DemoJob = {
-          id: `demo-job-${Date.now()}`,
-          farmer_id: user.id,
-          farmer_name: user.name,
+      const res = await apiFetch("/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           title,
           description,
           village,
+          district: user?.district || "PUNE",
           wage_per_day: Number(wage),
           work_date: workDate,
           workers_needed: Number(workersNeeded),
-          status: "open",
-        };
-        const updated = [newJob, ...jobs];
-        window.localStorage.setItem(DEMO_JOBS_KEY, JSON.stringify(updated));
-        setJobs(updated);
-        setShowPostForm(false);
-        setTitle("");
-        setDescription("");
-        return;
-      }
-
-      const supabase = createClient();
-      const { data, error: insErr } = await supabase
-        .from("jobs")
-        .insert({
-          farmer_id: user.id,
-          farmer_name: user.name,
-          title,
-          description,
-          village,
-          wage_per_day: Number(wage),
-          work_date: workDate,
-          workers_needed: Number(workersNeeded),
-          status: "open",
-        })
-        .select()
-        .single();
-      if (insErr) throw insErr;
-      setJobs((prev) => [data as DemoJob, ...prev]);
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Failed to post job");
+      setJobs((prev) => [data.job as JobRow, ...prev]);
       setShowPostForm(false);
       setTitle("");
       setDescription("");
+      await refreshNotifications();
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.error);
     } finally {
@@ -165,48 +105,22 @@ export default function JobsPage() {
   };
 
   const handleApply = async (jobId: string) => {
-    if (!user) {
-      setError(t.common.loginRequired);
-      return;
-    }
+    if (!isWorker) return;
     setError(null);
     try {
-      if (!supabaseReady) {
-        const aRaw = window.localStorage.getItem(DEMO_APPS_KEY);
-        const aList: DemoApplication[] = aRaw ? JSON.parse(aRaw) : [];
-        const newApp: DemoApplication = {
-          id: `demo-app-${Date.now()}`,
-          job_id: jobId,
-          worker_id: user.id,
-          worker_name: user.name,
-          worker_village: user.village,
-          note: "Available for full day shift.",
-          status: "pending",
-        };
-        window.localStorage.setItem(DEMO_APPS_KEY, JSON.stringify([newApp, ...aList]));
-        setAppliedJobIds((prev) => ({ ...prev, [jobId]: "pending" }));
-        pushNotification({
-          title: "Job Application Submitted",
-          message: "Your application status is now pending farmer review.",
-          category: "job",
-        });
-        return;
-      }
-
-      const supabase = createClient();
-      const { error: appErr } = await supabase.from("applications").insert({
-        job_id: jobId,
-        worker_id: user.id,
-        note: "Available for work",
-        status: "pending",
+      const res = await apiFetch(`/jobs/${jobId}/apply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note: "Available for full-day agricultural work." }),
       });
-      if (appErr) throw appErr;
-      setAppliedJobIds((prev) => ({ ...prev, [jobId]: "pending" }));
-      pushNotification({
-        title: "Job Application Submitted",
-        message: "Your application has been saved.",
-        category: "job",
-      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Failed to submit application");
+      setJobs((prev) =>
+        prev.map((j) =>
+          j.id === jobId ? { ...j, my_application_status: "pending" } : j
+        )
+      );
+      await refreshNotifications();
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.error);
     }
@@ -215,37 +129,51 @@ export default function JobsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        category="Agriculture Services"
-        title={t.jobs.title}
-        subtitle={t.jobs.subtitle}
+        category={isWorker ? "Worker Employment" : "Agriculture Services"}
+        title={isWorker ? "Available Agricultural Jobs" : t.jobs.title}
+        subtitle={
+          isWorker
+            ? "Browse open daily-wage farm jobs nearby and submit your application."
+            : t.jobs.subtitle
+        }
         icon={Users}
         bannerImage="/images/hero-farmland.jpg"
-        breadcrumbs={[{ label: "Agriculture Services" }, { label: t.nav.jobs }]}
+        breadcrumbs={[{ label: t.nav.jobs }]}
         actions={
-          <>
+          canPost ? (
+            <>
+              <Link
+                href="/jobs/mine"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
+              >
+                <ClipboardList className="h-4 w-4" />
+                {t.jobs.manageMine}
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowPostForm((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
+              >
+                <Plus className="h-4 w-4" />
+                {t.jobs.postJob}
+              </button>
+            </>
+          ) : (
             <Link
-              href="/jobs/mine"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
+              href="/worker-dashboard#applications"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-bold text-emerald-950 hover:bg-emerald-50"
             >
               <ClipboardList className="h-4 w-4" />
-              Farmer: {t.jobs.manageMine}
+              My Applications
             </Link>
-            <button
-              type="button"
-              onClick={() => setShowPostForm((v) => !v)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
-            >
-              <Plus className="h-4 w-4" />
-              Farmer: {t.jobs.postJob}
-            </button>
-          </>
+          )
         }
       />
 
-      {showPostForm && (
+      {canPost && showPostForm && (
         <form
           onSubmit={handlePostJob}
-          className="rounded-2xl border border-emerald-300 bg-white p-6 shadow-sm space-y-4"
+          className="space-y-4 rounded-2xl border border-emerald-300 bg-white p-6 shadow-sm"
         >
           <h2 className="text-lg font-bold text-emerald-950">{t.jobs.postJob}</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -339,7 +267,7 @@ export default function JobsPage() {
 
       <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
         <h2 className="text-lg font-bold text-emerald-950">
-          Open Agricultural Jobs (Worker View)
+          Open Agricultural Jobs ({jobs.length})
         </h2>
 
         {error && <div className="mt-4"><ErrorState message={error} /></div>}
@@ -351,7 +279,7 @@ export default function JobsPage() {
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
             {jobs.map((job) => {
-              const appStatus = appliedJobIds[job.id];
+              const appStatus = job.my_application_status;
               const isOwnJob = Boolean(user && job.farmer_id === user.id);
               return (
                 <div
@@ -393,13 +321,19 @@ export default function JobsPage() {
                       </span>
                     </div>
 
-                    {isOwnJob ? (
-                      <Link
-                        href="/jobs/mine"
-                        className="rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
-                      >
-                        {t.jobs.applicants}
-                      </Link>
+                    {isOwnJob || canPost ? (
+                      isOwnJob ? (
+                        <Link
+                          href="/jobs/mine"
+                          className="rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
+                        >
+                          {t.jobs.applicants}
+                        </Link>
+                      ) : (
+                        <span className="text-xs font-semibold text-emerald-700">
+                          Open Listing
+                        </span>
+                      )
                     ) : appStatus ? (
                       <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-100 px-3.5 py-2 text-xs font-bold text-emerald-900">
                         <CheckCircle2 className="h-4 w-4 text-emerald-700" />
@@ -425,3 +359,10 @@ export default function JobsPage() {
   );
 }
 
+export default function JobsPage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "worker", "admin"]}>
+      <JobsInner />
+    </RouteGuard>
+  );
+}

@@ -5,16 +5,14 @@ import { useRouter } from "next/navigation";
 import { Loader2, Upload, Tractor } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
-import { createClient } from "@/lib/supabase/client";
-import { DEMO_EQUIPMENT, DemoEquipment } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
+import RouteGuard from "@/components/RouteGuard";
 import { PageHeader, ErrorState } from "@/components/ui/Primitives";
 
-const DEMO_EQ_KEY = "smart_agri_demo_equipment";
-
-export default function NewEquipmentPage() {
+function NewEquipmentInner() {
   const router = useRouter();
   const { t } = useLanguage();
-  const { user, supabaseReady } = useAuth();
+  const { user } = useAuth();
 
   const [name, setName] = useState("");
   const [type, setType] = useState("Tractor");
@@ -31,31 +29,22 @@ export default function NewEquipmentPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) {
-      setError(t.common.loginRequired);
-      return;
-    }
-
     setLoading(true);
     setError(null);
     try {
-      if (!supabaseReady) {
-        let previewUrl: string | null = null;
-        if (photo) {
-          previewUrl = await new Promise<string>((resolve) => {
-            const reader = new FileReader();
-            reader.onload = () => resolve(reader.result as string);
-            reader.readAsDataURL(photo);
-          });
-        }
-        const existingRaw = window.localStorage.getItem(DEMO_EQ_KEY);
-        const existing: DemoEquipment[] = existingRaw
-          ? JSON.parse(existingRaw)
-          : DEMO_EQUIPMENT;
-        const newItem: DemoEquipment = {
-          id: `demo-eq-${Date.now()}`,
-          owner_id: user.id,
-          owner_name: user.name,
+      let imageUrl: string | null = "/images/banner-equipment.jpg";
+      if (photo) {
+        imageUrl = await new Promise<string>((resolve) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.readAsDataURL(photo);
+        });
+      }
+
+      const res = await apiFetch("/equipment", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
           name,
           type,
           description,
@@ -65,48 +54,13 @@ export default function NewEquipmentPage() {
           village,
           latitude: Number(lat),
           longitude: Number(lon),
-          image_url: previewUrl,
-          available: true,
-          verification_status: "pending",
-        };
-        window.localStorage.setItem(DEMO_EQ_KEY, JSON.stringify([newItem, ...existing]));
-        router.push("/rental");
-        return;
-      }
-
-      const supabase = createClient();
-      let imageUrl: string | null = null;
-
-      if (photo) {
-        const ext = photo.name.split(".").pop() || "jpg";
-        const filePath = `${user.id}/${Date.now()}.${ext}`;
-        const { error: uploadErr } = await supabase.storage
-          .from("equipment-images")
-          .upload(filePath, photo, { upsert: true });
-        if (uploadErr) throw uploadErr;
-        const { data: pubData } = supabase.storage
-          .from("equipment-images")
-          .getPublicUrl(filePath);
-        imageUrl = pubData.publicUrl;
-      }
-
-      const { error: insertErr } = await supabase.from("equipment").insert({
-        owner_id: user.id,
-        owner_name: user.name,
-        name,
-        type,
-        description,
-        condition,
-        deposit_amount: Number(depositAmount),
-        price_per_day: Number(pricePerDay),
-        village,
-        latitude: Number(lat),
-        longitude: Number(lon),
-        image_url: imageUrl,
-        available: true,
-        verification_status: "pending",
+          image_url: imageUrl,
+        }),
       });
-      if (insertErr) throw insertErr;
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.detail || `Failed to publish equipment (${res.status})`);
+      }
       router.push("/rental");
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.error);
@@ -150,9 +104,7 @@ export default function NewEquipmentPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-sm font-semibold text-emerald-950">
-                Type
-              </label>
+              <label className="mb-1 block text-sm font-semibold text-emerald-950">Type</label>
               <select
                 value={type}
                 onChange={(e) => setType(e.target.value)}
@@ -181,9 +133,7 @@ export default function NewEquipmentPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-semibold text-emerald-950">
-                Village
-              </label>
+              <label className="mb-1 block text-sm font-semibold text-emerald-950">Village</label>
               <input
                 type="text"
                 required
@@ -196,9 +146,7 @@ export default function NewEquipmentPage() {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
-              <label className="mb-1 block text-sm font-semibold text-emerald-950">
-                Condition
-              </label>
+              <label className="mb-1 block text-sm font-semibold text-emerald-950">Condition</label>
               <select
                 value={condition}
                 onChange={(e) => setCondition(e.target.value)}
@@ -210,9 +158,7 @@ export default function NewEquipmentPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-sm font-semibold text-emerald-950">
-                Deposit (₹)
-              </label>
+              <label className="mb-1 block text-sm font-semibold text-emerald-950">Deposit (₹)</label>
               <input
                 type="number"
                 min={0}
@@ -246,9 +192,7 @@ export default function NewEquipmentPage() {
           </div>
 
           <div>
-            <label className="mb-1 block text-sm font-semibold text-emerald-950">
-              Description
-            </label>
+            <label className="mb-1 block text-sm font-semibold text-emerald-950">Description</label>
             <textarea
               rows={3}
               value={description}
@@ -288,3 +232,10 @@ export default function NewEquipmentPage() {
   );
 }
 
+export default function NewEquipmentPage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "owner", "admin"]}>
+      <NewEquipmentInner />
+    </RouteGuard>
+  );
+}

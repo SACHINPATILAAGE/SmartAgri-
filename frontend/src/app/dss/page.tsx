@@ -5,7 +5,8 @@ import { Compass, Info, CloudSun } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useLocation } from "@/context/LocationContext";
 import { useAuth } from "@/context/AuthContext";
-import { API_URL } from "@/lib/config";
+import { apiFetch } from "@/lib/api";
+import RouteGuard from "@/components/RouteGuard";
 import MaharashtraMap from "@/components/MaharashtraMap";
 import { SimpleBarList, SimpleLineChart } from "@/components/SimpleCharts";
 import { PageHeader, ErrorState, LoadingState } from "@/components/ui/Primitives";
@@ -72,7 +73,7 @@ interface DssRecommendResponse {
   data_coverage_note: string;
 }
 
-export default function DssPage() {
+function DssInner() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const { district: sharedDistrict, taluka: sharedTaluka, setLocation } = useLocation();
@@ -95,7 +96,7 @@ export default function DssPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`${API_URL}/dss/locations`)
+    apiFetch("/dss/locations")
       .then((r) => r.json())
       .then((data: LocationsPayload) => {
         setLocations(data);
@@ -111,7 +112,7 @@ export default function DssPage() {
 
   useEffect(() => {
     if (!district) return;
-    fetch(`${API_URL}/dss/district-stats?district=${encodeURIComponent(district)}`)
+    apiFetch(`/dss/district-stats?district=${encodeURIComponent(district)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((data: DistrictStats | null) => {
         if (data) setStats(data);
@@ -135,7 +136,7 @@ export default function DssPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_URL}/dss/recommend`, {
+      const res = await apiFetch("/dss/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -484,6 +485,14 @@ export default function DssPage() {
         </div>
       )}
     </div>
+  );
+}
+
+export default function DssPage() {
+  return (
+    <RouteGuard allowedRoles={["farmer", "admin"]}>
+      <DssInner />
+    </RouteGuard>
   );
 }
 

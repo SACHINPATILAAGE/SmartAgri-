@@ -3,6 +3,12 @@
 .env.*
 !.env.example
 
+# Local SQLite database & auto-generated local auth secret
+*.db
+*.sqlite
+*.sqlite3
+backend/data/.auth_secret
+
 # Python / Backend
 backend/.venv/
 backend/.venv-uv/
