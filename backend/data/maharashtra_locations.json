@@ -1,0 +1,420 @@
+{
+  "state": "Maharashtra",
+  "note": "Coordinates represent district headquarters for Open-Meteo weather & map centering. Historical crop records are available at District level (1997-2014); Taluka/Village-level historical yield datasets are not available and are never fabricated.",
+  "districts": {
+    "AHMEDNAGAR": {
+      "lat": 19.0948,
+      "lon": 74.748,
+      "talukas": [
+        "Ahmednagar",
+        "Sangamner",
+        "Rahuri",
+        "Shrirampur",
+        "Kopargaon",
+        "Nevasa",
+        "Karjat"
+      ]
+    },
+    "AKOLA": {
+      "lat": 20.7002,
+      "lon": 77.0082,
+      "talukas": [
+        "Akola",
+        "Akot",
+        "Balapur",
+        "Murtizapur",
+        "Patur",
+        "Telhara"
+      ]
+    },
+    "AMRAVATI": {
+      "lat": 20.9374,
+      "lon": 77.7796,
+      "talukas": [
+        "Amravati",
+        "Achalpur",
+        "Morshi",
+        "Warud",
+        "Daryapur",
+        "Anjangaon"
+      ]
+    },
+    "AURANGABAD": {
+      "lat": 19.8762,
+      "lon": 75.3433,
+      "talukas": [
+        "Chhatrapati Sambhajinagar",
+        "Paithan",
+        "Sillod",
+        "Kannad",
+        "Vaijapur",
+        "Gangapur"
+      ]
+    },
+    "BEED": {
+      "lat": 18.9891,
+      "lon": 75.7601,
+      "talukas": [
+        "Beed",
+        "Georai",
+        "Majalgaon",
+        "Ambajogai",
+        "Parli",
+        "Kaij"
+      ]
+    },
+    "BHANDARA": {
+      "lat": 21.1667,
+      "lon": 79.65,
+      "talukas": [
+        "Bhandara",
+        "Tumsar",
+        "Sakoli",
+        "Pauni",
+        "Mohadi",
+        "Lakhani"
+      ]
+    },
+    "BULDHANA": {
+      "lat": 20.5292,
+      "lon": 76.1842,
+      "talukas": [
+        "Buldhana",
+        "Khamgaon",
+        "Malkapur",
+        "Chikhli",
+        "Mehkar",
+        "Shegaon"
+      ]
+    },
+    "CHANDRAPUR": {
+      "lat": 19.9615,
+      "lon": 79.2961,
+      "talukas": [
+        "Chandrapur",
+        "Warora",
+        "Bhadrawati",
+        "Brahmapuri",
+        "Rajura",
+        "Mul"
+      ]
+    },
+    "DHULE": {
+      "lat": 20.9042,
+      "lon": 74.7749,
+      "talukas": [
+        "Dhule",
+        "Sakri",
+        "Shirpur",
+        "Sindkheda"
+      ]
+    },
+    "GADCHIROLI": {
+      "lat": 20.1849,
+      "lon": 79.9948,
+      "talukas": [
+        "Gadchiroli",
+        "Armori",
+        "Desaiganj",
+        "Chamorshi",
+        "Aheri"
+      ]
+    },
+    "GONDIA": {
+      "lat": 21.4624,
+      "lon": 80.196,
+      "talukas": [
+        "Gondia",
+        "Tirora",
+        "Goregaon",
+        "Arjuni Morgaon",
+        "Deori"
+      ]
+    },
+    "HINGOLI": {
+      "lat": 19.7174,
+      "lon": 77.1494,
+      "talukas": [
+        "Hingoli",
+        "Basmath",
+        "Kalamnuri",
+        "Sengaon",
+        "Aundha Nagnath"
+      ]
+    },
+    "JALGAON": {
+      "lat": 21.0077,
+      "lon": 75.5626,
+      "talukas": [
+        "Jalgaon",
+        "Bhusawal",
+        "Chalisgaon",
+        "Pachora",
+        "Raver",
+        "Yawal"
+      ]
+    },
+    "JALNA": {
+      "lat": 19.841,
+      "lon": 75.8864,
+      "talukas": [
+        "Jalna",
+        "Ambad",
+        "Bhokardan",
+        "Partur",
+        "Badnapur"
+      ]
+    },
+    "KOLHAPUR": {
+      "lat": 16.705,
+      "lon": 74.2433,
+      "talukas": [
+        "Karvir",
+        "Hatkanangale",
+        "Shirol",
+        "Kagal",
+        "Gadhinglaj",
+        "Panhala"
+      ]
+    },
+    "LATUR": {
+      "lat": 18.4088,
+      "lon": 76.5604,
+      "talukas": [
+        "Latur",
+        "Udgir",
+        "Ausa",
+        "Ahmedpur",
+        "Nilanga",
+        "Chakur"
+      ]
+    },
+    "MUMBAI": {
+      "lat": 19.076,
+      "lon": 72.8777,
+      "talukas": [
+        "Mumbai City",
+        "Borivali",
+        "Andheri",
+        "Kurla"
+      ]
+    },
+    "NAGPUR": {
+      "lat": 21.1458,
+      "lon": 79.0882,
+      "talukas": [
+        "Nagpur",
+        "Kamptee",
+        "Katol",
+        "Umred",
+        "Ramtek",
+        "Savner"
+      ]
+    },
+    "NANDED": {
+      "lat": 19.1383,
+      "lon": 77.321,
+      "talukas": [
+        "Nanded",
+        "Kinwat",
+        "Deglur",
+        "Bhokar",
+        "Kandhar",
+        "Hadgaon"
+      ]
+    },
+    "NANDURBAR": {
+      "lat": 21.3704,
+      "lon": 74.2405,
+      "talukas": [
+        "Nandurbar",
+        "Shahada",
+        "Navapur",
+        "Talode",
+        "Akkalkuwa"
+      ]
+    },
+    "NASHIK": {
+      "lat": 19.9975,
+      "lon": 73.7898,
+      "talukas": [
+        "Nashik",
+        "Niphad",
+        "Sinnar",
+        "Malegaon",
+        "Dindori",
+        "Yeola",
+        "Lasalgaon"
+      ]
+    },
+    "OSMANABAD": {
+      "lat": 18.186,
+      "lon": 76.0419,
+      "talukas": [
+        "Dharashiv",
+        "Tuljapur",
+        "Omerga",
+        "Kalamb",
+        "Bhoom",
+        "Paranda"
+      ]
+    },
+    "PALGHAR": {
+      "lat": 19.6967,
+      "lon": 72.7699,
+      "talukas": [
+        "Palghar",
+        "Dahanu",
+        "Vasai",
+        "Wada",
+        "Jawhar",
+        "Talasari"
+      ]
+    },
+    "PARBHANI": {
+      "lat": 19.2608,
+      "lon": 76.7748,
+      "talukas": [
+        "Parbhani",
+        "Jintur",
+        "Pathri",
+        "Sailu",
+        "Gangakhed",
+        "Purna"
+      ]
+    },
+    "PUNE": {
+      "lat": 18.5204,
+      "lon": 73.8567,
+      "talukas": [
+        "Haveli",
+        "Baramati",
+        "Junnar",
+        "Shirur",
+        "Indapur",
+        "Daund",
+        "Khed",
+        "Mulshi"
+      ]
+    },
+    "RAIGAD": {
+      "lat": 18.5158,
+      "lon": 73.1822,
+      "talukas": [
+        "Alibag",
+        "Panvel",
+        "Karjat",
+        "Pen",
+        "Roha",
+        "Mahad"
+      ]
+    },
+    "RATNAGIRI": {
+      "lat": 16.9902,
+      "lon": 73.312,
+      "talukas": [
+        "Ratnagiri",
+        "Chiplun",
+        "Dapoli",
+        "Sangameshwar",
+        "Rajapur",
+        "Lanja"
+      ]
+    },
+    "SANGLI": {
+      "lat": 16.8524,
+      "lon": 74.5815,
+      "talukas": [
+        "Miraj",
+        "Walwa",
+        "Tasgaon",
+        "Khanapur",
+        "Jat",
+        "Palus"
+      ]
+    },
+    "SATARA": {
+      "lat": 17.6805,
+      "lon": 74.0183,
+      "talukas": [
+        "Satara",
+        "Karad",
+        "Phaltan",
+        "Wai",
+        "Koregaon",
+        "Khatav"
+      ]
+    },
+    "SINDHUDURG": {
+      "lat": 16.3492,
+      "lon": 73.5594,
+      "talukas": [
+        "Kudal",
+        "Sawantwadi",
+        "Kankavli",
+        "Malvan",
+        "Vengurla",
+        "Devgad"
+      ]
+    },
+    "SOLAPUR": {
+      "lat": 17.6599,
+      "lon": 75.9064,
+      "talukas": [
+        "Solapur",
+        "Barshi",
+        "Pandharpur",
+        "Malshiras",
+        "Akkalkot",
+        "Sangola"
+      ]
+    },
+    "THANE": {
+      "lat": 19.2183,
+      "lon": 72.9781,
+      "talukas": [
+        "Thane",
+        "Kalyan",
+        "Bhiwandi",
+        "Murbad",
+        "Shahapur",
+        "Ambernath"
+      ]
+    },
+    "WARDHA": {
+      "lat": 20.7453,
+      "lon": 78.6022,
+      "talukas": [
+        "Wardha",
+        "Hinganghat",
+        "Arvi",
+        "Deoli",
+        "Seloo",
+        "Samudrapur"
+      ]
+    },
+    "WASHIM": {
+      "lat": 20.1119,
+      "lon": 77.1313,
+      "talukas": [
+        "Washim",
+        "Risod",
+        "Karanja",
+        "Mangrulpir",
+        "Malegaon"
+      ]
+    },
+    "YAVATMAL": {
+      "lat": 20.3888,
+      "lon": 78.1204,
+      "talukas": [
+        "Yavatmal",
+        "Pusad",
+        "Wani",
+        "Darwha",
+        "Digras",
+        "Umarkhed"
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Python / Backend
+backend/.venv/
+backend/.venv-uv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ML model weights & serialized artifacts
+*.pth
+*.pkl
+*.joblib
+*.h5
+*.onnx
+
+# Node / Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/dist/
+frontend/next-env.d.ts
+*.tsbuildinfo
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+

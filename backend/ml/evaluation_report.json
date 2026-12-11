@@ -1,0 +1,45 @@
+{
+  "market_price_model": {
+    "dataset": "maharashtra_mandi_prices.csv",
+    "raw_rows": 62429,
+    "cleaned_rows": 60201,
+    "selected_model": "ExtraTreesRegressor",
+    "target": "modal_price (INR/quintal)",
+    "benchmarks": {
+      "RandomForestRegressor": {
+        "mae": 360.37,
+        "rmse": 673.34,
+        "r2": 0.9238
+      },
+      "ExtraTreesRegressor": {
+        "mae": 346.4,
+        "rmse": 642.82,
+        "r2": 0.9306
+      },
+      "HistGradientBoostingRegressor": {
+        "mae": 468.08,
+        "rmse": 836.02,
+        "r2": 0.8825
+      }
+    }
+  },
+  "yield_model": {
+    "dataset": "crop_yield.csv (non-Coconut standard crops)",
+    "selected_model": "RandomForestRegressor",
+    "target": "Yield (tonnes/ha)",
+    "benchmarks": {
+      "selected_model": "RandomForestRegressor",
+      "RandomForestRegressor": {
+        "r2": 0.9377,
+        "mae": 0.8323,
+        "rmse": 3.1363
+      },
+      "HistGradientBoostingRegressor": {
+        "r2": 0.865,
+        "mae": 1.32,
+        "rmse": 4.6178
+      }
+    },
+    "notes": "Coconut uses a separate regressor because its yield is measured in nuts/ha (~8,652)."
+  }
+}
