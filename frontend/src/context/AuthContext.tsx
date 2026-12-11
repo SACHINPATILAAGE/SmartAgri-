@@ -9,9 +9,21 @@ export interface UserProfile {
   id: string;
   email: string;
   name: string;
+  firstName?: string;
+  middleName?: string;
+  surname?: string;
+  dob?: string;
+  address?: string;
   role: UserRole;
+  state: string;
+  district: string;
+  taluka: string;
   village: string;
   phone: string;
+  landAreaHa?: number;
+  soilType?: string;
+  irrigationType?: string;
+  otpVerified?: boolean;
 }
 
 interface AuthContextValue {
@@ -44,23 +56,53 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const saved = window.localStorage.getItem(DEMO_USER_STORAGE_KEY);
       if (saved) {
         try {
-          setUser(JSON.parse(saved) as UserProfile);
+          const parsed = JSON.parse(saved) as Partial<UserProfile>;
+          setUser({
+            id: parsed.id || "demo-farmer-1",
+            email: parsed.email || "farmer@krishisetu.demo",
+            name: parsed.name || "Sachin Aage (Demo)",
+            firstName: parsed.firstName || "Sachin",
+            middleName: parsed.middleName || "Patil",
+            surname: parsed.surname || "Aage",
+            role: parsed.role || "farmer",
+            state: parsed.state || "Maharashtra",
+            district: parsed.district || "PUNE",
+            taluka: parsed.taluka || "Baramati",
+            village: parsed.village || "Baramati",
+            phone: parsed.phone || "9876543210",
+            landAreaHa: parsed.landAreaHa ?? 2.5,
+            soilType: parsed.soilType || "Black Cotton (Regur)",
+            irrigationType: parsed.irrigationType || "Drip / Sprinkler",
+            otpVerified: parsed.otpVerified ?? false,
+            dob: parsed.dob,
+            address: parsed.address,
+          });
+          setLoading(false);
+          return;
         } catch {
           setUser(null);
         }
-      } else {
-        // Default demo farmer so the 6-minute demo works out of the box
-        const defaultFarmer: UserProfile = {
-          id: "demo-farmer-1",
-          email: "farmer@smartagri.demo",
-          name: "Sachin Aage (Demo)",
-          role: "farmer",
-          village: "Pune",
-          phone: "9876543210",
-        };
-        setUser(defaultFarmer);
-        window.localStorage.setItem(DEMO_USER_STORAGE_KEY, JSON.stringify(defaultFarmer));
       }
+      const defaultFarmer: UserProfile = {
+        id: "demo-farmer-1",
+        email: "farmer@krishisetu.demo",
+        name: "Sachin Aage (Demo)",
+        firstName: "Sachin",
+        middleName: "Patil",
+        surname: "Aage",
+        role: "farmer",
+        state: "Maharashtra",
+        district: "PUNE",
+        taluka: "Baramati",
+        village: "Baramati",
+        phone: "9876543210",
+        landAreaHa: 2.5,
+        soilType: "Black Cotton (Regur)",
+        irrigationType: "Drip / Sprinkler",
+        otpVerified: false,
+      };
+      setUser(defaultFarmer);
+      window.localStorage.setItem(DEMO_USER_STORAGE_KEY, JSON.stringify(defaultFarmer));
       setLoading(false);
       return;
     }
@@ -78,7 +120,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: profile } = await supabase
       .from("profiles")
-      .select("id, name, role, village, phone")
+      .select("*")
+      .eq("id", authUser.id)
+      .maybeSingle();
+
+    const { data: farmerProf } = await supabase
+      .from("farmer_profiles")
+      .select("land_area_ha, irrigation_type, primary_soil_type")
       .eq("id", authUser.id)
       .maybeSingle();
 
@@ -87,9 +135,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       id: authUser.id,
       email: authUser.email || "",
       name: profile?.name || meta.name || authUser.email?.split("@")[0] || "User",
+      firstName: profile?.first_name || meta.first_name || "",
+      middleName: profile?.middle_name || meta.middle_name || "",
+      surname: profile?.surname || meta.surname || "",
+      dob: profile?.dob || meta.dob || "",
+      address: profile?.address || meta.address || "",
       role: (profile?.role || meta.role || "farmer") as UserRole,
+      state: profile?.state || meta.state || "Maharashtra",
+      district: profile?.district || meta.district || "PUNE",
+      taluka: profile?.taluka || meta.taluka || "Baramati",
       village: profile?.village || meta.village || "Pune",
       phone: profile?.phone || meta.phone || "",
+      landAreaHa: farmerProf?.land_area_ha ?? meta.land_area_ha ?? undefined,
+      soilType: farmerProf?.primary_soil_type || meta.soil_type || undefined,
+      irrigationType: farmerProf?.irrigation_type || meta.irrigation_type || undefined,
+      otpVerified: Boolean(profile?.otp_verified ?? meta.otp_verified ?? false),
     });
     setLoading(false);
   }, [supabaseReady]);
@@ -139,4 +199,3 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export function useAuth() {
   return useContext(AuthContext);
 }
-

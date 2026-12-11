@@ -3,8 +3,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
-  Loader2,
   MapPin,
   Plus,
   Search,
@@ -17,9 +15,11 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/context/LocationContext";
 import { createClient } from "@/lib/supabase/client";
 import { DEMO_EQUIPMENT, DemoEquipment } from "@/lib/config";
 import MaharashtraMap, { haversineKm } from "@/components/MaharashtraMap";
+import { PageHeader, ErrorState, LoadingState, EmptyState } from "@/components/ui/Primitives";
 
 const EQUIPMENT_TYPES = ["All", "Tractor", "Rotavator", "Harvester", "Sprayer", "Seeder", "Thresher"];
 const DEMO_EQ_KEY = "smart_agri_demo_equipment";
@@ -27,6 +27,7 @@ const DEMO_EQ_KEY = "smart_agri_demo_equipment";
 export default function RentalListPage() {
   const { t } = useLanguage();
   const { supabaseReady } = useAuth();
+  const { lat: userLat, lon: userLon, gpsStatus, detectGps } = useLocation();
   const [items, setItems] = useState<DemoEquipment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,9 +35,6 @@ export default function RentalListPage() {
   const [selectedType, setSelectedType] = useState("All");
   const [maxDistanceKm, setMaxDistanceKm] = useState<string>("all");
   const [maxPrice, setMaxPrice] = useState<string>("");
-  const [userLat, setUserLat] = useState(18.5204);
-  const [userLon, setUserLon] = useState(73.8567);
-  const [gpsStatus, setGpsStatus] = useState("Pune center (18.52, 73.86)");
   const [selectedMapId, setSelectedMapId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -83,24 +81,6 @@ export default function RentalListPage() {
     };
   }, [supabaseReady, t.common.error]);
 
-  const detectGps = () => {
-    if (!("geolocation" in navigator)) {
-      setGpsStatus("Geolocation unavailable; using Pune default");
-      return;
-    }
-    setGpsStatus("Detecting GPS...");
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserLat(pos.coords.latitude);
-        setUserLon(pos.coords.longitude);
-        setGpsStatus(`GPS (${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)})`);
-      },
-      () => {
-        setGpsStatus("GPS permission denied; using Pune default");
-      }
-    );
-  };
-
   const enriched = useMemo(() => {
     return items.map((item) => {
       const lat = item.latitude ?? 18.5204;
@@ -142,32 +122,32 @@ export default function RentalListPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t.common.backHome}
-        </Link>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={detectGps}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
-          >
-            <Navigation className="h-3.5 w-3.5 text-emerald-700" />
-            {gpsStatus}
-          </button>
-          <Link
-            href="/rental/new"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-emerald-700"
-          >
-            <Plus className="h-4 w-4" />
-            {t.rental.listNew}
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        category="Agriculture Services"
+        title={t.rental.title}
+        subtitle={t.rental.subtitle}
+        icon={Tractor}
+        breadcrumbs={[{ label: "Agriculture Services" }, { label: t.nav.rental }]}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={detectGps}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
+            >
+              <Navigation className="h-3.5 w-3.5 text-emerald-700" />
+              {gpsStatus}
+            </button>
+            <Link
+              href="/rental/new"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
+            >
+              <Plus className="h-4 w-4" />
+              {t.rental.listNew}
+            </Link>
+          </>
+        }
+      />
 
       {/* Interactive Map */}
       {!loading && filtered.length > 0 && (
@@ -182,15 +162,6 @@ export default function RentalListPage() {
       )}
 
       <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-600 text-white">
-            <Tractor className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-emerald-950">{t.rental.title}</h1>
-            <p className="text-sm text-emerald-700">{t.rental.subtitle}</p>
-          </div>
-        </div>
 
         {/* Search & Filters */}
         <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-4">
@@ -230,27 +201,26 @@ export default function RentalListPage() {
               key={type}
               type="button"
               onClick={() => setSelectedType(type)}
-              className={`rounded-xl px-3 py-2 text-xs font-bold transition ${
-                selectedType === type
+              className={`rounded-xl px-3 py-2 text-xs font-bold transition ${selectedType === type
                   ? "bg-emerald-600 text-white"
                   : "border border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100"
-              }`}
+                }`}
             >
               {type === "All" ? t.rental.allTypes : type}
             </button>
           ))}
         </div>
 
-        {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <div className="mt-4"><ErrorState message={error} /></div>}
 
         {loading ? (
-          <div className="mt-8 flex items-center justify-center gap-2 py-10 text-emerald-700">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            {t.common.loading}
+          <div className="mt-6"><LoadingState label={t.common.loading} /></div>
+        ) : filtered.length === 0 ? (
+          <div className="mt-6">
+            <EmptyState
+              title="No matching equipment found"
+              description="Try widening the distance filter or clearing the search box."
+            />
           </div>
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -278,13 +248,12 @@ export default function RentalListPage() {
                       {item.type} · {item.distanceKm.toFixed(1)} km
                     </span>
                     <span
-                      className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold shadow-sm ${
-                        vStatus === "verified"
+                      className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold shadow-sm ${vStatus === "verified"
                           ? "bg-emerald-600 text-white"
                           : vStatus === "rejected"
-                          ? "bg-red-600 text-white"
-                          : "bg-amber-500 text-white"
-                      }`}
+                            ? "bg-red-600 text-white"
+                            : "bg-amber-500 text-white"
+                        }`}
                     >
                       {vStatus === "verified" ? (
                         <ShieldCheck className="h-3.5 w-3.5" />

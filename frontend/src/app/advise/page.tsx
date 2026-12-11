@@ -1,9 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import {
-  ArrowLeft,
   Loader2,
   MessageSquareText,
   Mic,
@@ -14,6 +12,7 @@ import {
 } from "lucide-react";
 import { useLanguage, Lang } from "@/context/LanguageContext";
 import { API_URL } from "@/lib/config";
+import { PageHeader, ErrorState } from "@/components/ui/Primitives";
 
 interface ChatMessage {
   id: string;
@@ -168,26 +167,13 @@ export default function AdvisePage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t.common.backHome}
-      </Link>
-
-      <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-700 text-white">
-              <MessageSquareText className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-emerald-950">{t.advise.title}</h1>
-              <p className="text-sm text-emerald-700">{t.advise.subtitle}</p>
-            </div>
-          </div>
-
+      <PageHeader
+        category="Support"
+        title={t.advise.title}
+        subtitle={t.advise.subtitle}
+        icon={MessageSquareText}
+        breadcrumbs={[{ label: "Support" }, { label: t.nav.advise }]}
+        actions={
           <div className="flex rounded-xl border border-emerald-200 bg-emerald-50 p-1">
             {(["en", "hi", "mr"] as Lang[]).map((code) => (
               <button
@@ -204,7 +190,10 @@ export default function AdvisePage() {
               </button>
             ))}
           </div>
-        </div>
+        }
+      />
+
+      <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
 
         {/* Sample Questions */}
         <div className="mt-5">
@@ -286,11 +275,7 @@ export default function AdvisePage() {
           )}
         </div>
 
-        {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <div className="mt-4"><ErrorState message={error} /></div>}
 
         {/* Input Form */}
         <form onSubmit={handleSubmit} className="mt-4 flex flex-col gap-2 sm:flex-row">

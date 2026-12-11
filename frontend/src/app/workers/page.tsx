@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
-  ArrowLeft,
   Check,
   IndianRupee,
   MapPin,
@@ -15,6 +13,8 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
+import { useLocation } from "@/context/LocationContext";
+import { useNotifications } from "@/context/NotificationContext";
 import { createClient } from "@/lib/supabase/client";
 import {
   DEMO_WORKERS,
@@ -22,6 +22,7 @@ import {
   DemoWorkRequest,
 } from "@/lib/config";
 import MaharashtraMap, { haversineKm } from "@/components/MaharashtraMap";
+import { PageHeader, EmptyState } from "@/components/ui/Primitives";
 
 const DEMO_WORKERS_KEY = "smart_agri_demo_workers";
 const DEMO_REQ_KEY = "smart_agri_demo_work_requests";
@@ -29,18 +30,16 @@ const DEMO_REQ_KEY = "smart_agri_demo_work_requests";
 export default function WorkersPage() {
   const { t } = useLanguage();
   const { user, supabaseReady } = useAuth();
+  const { lat: userLat, lon: userLon, gpsStatus: gpsLabel, detectGps, district } = useLocation();
+  const { pushNotification } = useNotifications();
 
   const [workers, setWorkers] = useState<DemoWorkerProfile[]>([]);
   const [requests, setRequests] = useState<DemoWorkRequest[]>([]);
   const [searchSkill, setSearchSkill] = useState("");
-  const [userLat, setUserLat] = useState(18.5204);
-  const [userLon, setUserLon] = useState(73.8567);
-  const [gpsLabel, setGpsLabel] = useState("Pune center");
+  const [activeTab, setActiveTab] = useState<"find" | "profile">("find");
   const [selectedMapId, setSelectedMapId] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
-  // Worker profile editor state
-  const [showWorkerForm, setShowWorkerForm] = useState(false);
   const [mySkills, setMySkills] = useState("Harvesting, Spraying, Drip Irrigation");
   const [myExp, setMyExp] = useState("4");
   const [myWage, setMyWage] = useState("550");
@@ -73,15 +72,6 @@ export default function WorkersPage() {
     load();
   }, [supabaseReady]);
 
-  const detectGps = () => {
-    if (!("geolocation" in navigator)) return;
-    navigator.geolocation.getCurrentPosition((pos) => {
-      setUserLat(pos.coords.latitude);
-      setUserLon(pos.coords.longitude);
-      setGpsLabel(`GPS (${pos.coords.latitude.toFixed(2)}, ${pos.coords.longitude.toFixed(2)})`);
-    });
-  };
-
   const enrichedWorkers = useMemo(() => {
     const q = searchSkill.trim().toLowerCase();
     return workers
@@ -106,7 +96,7 @@ export default function WorkersPage() {
       id: user.id,
       name: user.name,
       village: user.village || "Pune",
-      district: "PUNE",
+      district: district || "PUNE",
       skills: mySkills.split(",").map((s) => s.trim()).filter(Boolean),
       experience_years: Number(myExp),
       expected_wage_per_day: Number(myWage),
@@ -120,7 +110,7 @@ export default function WorkersPage() {
       const updated = [newProfile, ...workers.filter((w) => w.id !== user.id)];
       window.localStorage.setItem(DEMO_WORKERS_KEY, JSON.stringify(updated));
       setWorkers(updated);
-      setShowWorkerForm(false);
+      setActiveTab("find");
       setMessage("Worker profile updated!");
       return;
     }
@@ -128,7 +118,7 @@ export default function WorkersPage() {
     const supabase = createClient();
     await supabase.from("worker_profiles").upsert(newProfile);
     setWorkers((prev) => [newProfile, ...prev.filter((w) => w.id !== user.id)]);
-    setShowWorkerForm(false);
+    setActiveTab("find");
     setMessage("Worker profile saved to Supabase!");
   };
 
@@ -150,6 +140,11 @@ export default function WorkersPage() {
     window.localStorage.setItem(DEMO_REQ_KEY, JSON.stringify(next));
     setRequests(next);
     setMessage(`Work request sent to ${w.name} (₹${w.expected_wage_per_day}/day)`);
+    pushNotification({
+      title: "Work Request Sent",
+      message: `Requested ${w.name} at ₹${w.expected_wage_per_day}/day`,
+      category: "job",
+    });
   };
 
   const updateRequestStatus = (reqId: string, status: "accepted" | "rejected") => {
@@ -169,32 +164,45 @@ export default function WorkersPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t.common.backHome}
-        </Link>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={detectGps}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
-          >
-            <Navigation className="h-3.5 w-3.5 text-emerald-700" />
-            {gpsLabel}
-          </button>
-          <button
-            type="button"
-            onClick={() => setShowWorkerForm((v) => !v)}
-            className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
-          >
-            {showWorkerForm ? "Close Worker Profile" : "Register / Edit My Worker Profile"}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        category="Agriculture Services"
+        title={t.tiles.workersTitle}
+        subtitle={t.tiles.workersDesc}
+        icon={UserCheck}
+        breadcrumbs={[{ label: "Agriculture Services" }, { label: t.nav.workers }]}
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={detectGps}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-3.5 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
+            >
+              <Navigation className="h-3.5 w-3.5 text-emerald-700" />
+              {gpsLabel}
+            </button>
+            <div className="flex rounded-xl border border-emerald-200 bg-emerald-50 p-1 text-xs font-bold">
+              <button
+                type="button"
+                onClick={() => setActiveTab("find")}
+                className={`rounded-lg px-3 py-1.5 ${
+                  activeTab === "find" ? "bg-emerald-600 text-white" : "text-emerald-900"
+                }`}
+              >
+                Farmer: Find Workers
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("profile")}
+                className={`rounded-lg px-3 py-1.5 ${
+                  activeTab === "profile" ? "bg-emerald-600 text-white" : "text-emerald-900"
+                }`}
+              >
+                Worker: My Profile & Requests
+              </button>
+            </div>
+          </>
+        }
+      />
 
       {message && (
         <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-sm font-semibold text-emerald-900">
@@ -202,7 +210,7 @@ export default function WorkersPage() {
         </div>
       )}
 
-      {showWorkerForm && (
+      {activeTab === "profile" && (
         <form
           onSubmit={handleSaveWorkerProfile}
           className="rounded-2xl border border-emerald-300 bg-white p-5 shadow-sm space-y-3"
@@ -263,15 +271,9 @@ export default function WorkersPage() {
 
       <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-teal-700 text-white">
-              <UserCheck className="h-6 w-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-bold text-emerald-950">{t.tiles.workersTitle}</h1>
-              <p className="text-sm text-emerald-700">{t.tiles.workersDesc}</p>
-            </div>
-          </div>
+          <h2 className="text-lg font-bold text-emerald-950">
+            Nearby Skilled Workers ({enrichedWorkers.length})
+          </h2>
 
           <div className="relative w-full sm:w-72">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-emerald-600" />
@@ -285,6 +287,11 @@ export default function WorkersPage() {
           </div>
         </div>
 
+        {enrichedWorkers.length === 0 ? (
+          <div className="mt-6">
+            <EmptyState title="No matching workers found" description="Try another skill or village." />
+          </div>
+        ) : (
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           {enrichedWorkers.map((w) => (
             <div
@@ -344,6 +351,7 @@ export default function WorkersPage() {
             </div>
           ))}
         </div>
+        )}
 
         {/* Direct Work Requests Tracker */}
         {requests.length > 0 && (

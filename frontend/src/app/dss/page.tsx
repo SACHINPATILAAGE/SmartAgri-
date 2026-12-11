@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Compass, Loader2, Info, CloudSun } from "lucide-react";
+import { Compass, Info, CloudSun } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useLocation } from "@/context/LocationContext";
+import { useAuth } from "@/context/AuthContext";
 import { API_URL } from "@/lib/config";
 import MaharashtraMap from "@/components/MaharashtraMap";
 import { SimpleBarList, SimpleLineChart } from "@/components/SimpleCharts";
+import { PageHeader, ErrorState, LoadingState } from "@/components/ui/Primitives";
 
 interface DistrictEntry {
   lat: number;
@@ -72,18 +74,20 @@ interface DssRecommendResponse {
 
 export default function DssPage() {
   const { t } = useLanguage();
+  const { user } = useAuth();
+  const { district: sharedDistrict, taluka: sharedTaluka, setLocation } = useLocation();
   const [locations, setLocations] = useState<LocationsPayload | null>(null);
-  const [district, setDistrict] = useState("PUNE");
-  const [taluka, setTaluka] = useState("Baramati");
-  const [village, setVillage] = useState("");
-  const [soilType, setSoilType] = useState("Black Cotton (Regur)");
-  const [irrigation, setIrrigation] = useState("Irrigated");
+  const [district, setDistrict] = useState(sharedDistrict || "PUNE");
+  const [taluka, setTaluka] = useState(sharedTaluka || "Baramati");
+  const [village, setVillage] = useState(user?.village || "");
+  const [soilType, setSoilType] = useState(user?.soilType || "Black Cotton (Regur)");
+  const [irrigation, setIrrigation] = useState(user?.irrigationType || "Irrigated");
   const [season, setSeason] = useState("Kharif");
   const [nVal, setNVal] = useState("90");
   const [pVal, setPVal] = useState("42");
   const [kVal, setKVal] = useState("43");
   const [phVal, setPhVal] = useState("6.8");
-  const [areaHa, setAreaHa] = useState("2");
+  const [areaHa, setAreaHa] = useState(String(user?.landAreaHa || "2"));
 
   const [stats, setStats] = useState<DistrictStats | null>(null);
   const [dssResult, setDssResult] = useState<DssRecommendResponse | null>(null);
@@ -122,6 +126,7 @@ export default function DssPage() {
     setDistrict(nextD);
     const nextT = locations?.districts?.[nextD]?.talukas?.[0] || "";
     setTaluka(nextT);
+    setLocation({ district: nextD, taluka: nextT });
     setDssResult(null);
   };
 
@@ -171,26 +176,15 @@ export default function DssPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t.common.backHome}
-      </Link>
+      <PageHeader
+        category="Market & Insights"
+        title={t.tiles.dssTitle}
+        subtitle="Maharashtra → District → Taluka → Village Hierarchy · Multi-Factor Crop Suitability"
+        icon={Compass}
+        breadcrumbs={[{ label: "Market & Insights" }, { label: t.nav.dss }]}
+      />
 
       <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-700 text-white">
-            <Compass className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-emerald-950">{t.tiles.dssTitle}</h1>
-            <p className="text-sm text-emerald-700">
-              Maharashtra → District → Taluka → Village Hierarchy · Multi-Factor Crop Suitability
-            </p>
-          </div>
-        </div>
 
         <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
@@ -349,17 +343,13 @@ export default function DssPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-base font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
+              className="w-full rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
             >
-              {loading && <Loader2 className="h-5 w-5 animate-spin" />}
-              Run Transparent Crop Decision Score
+              {loading ? "Scoring District Suitability..." : "Run Transparent Crop Decision Score"}
             </button>
 
-            {error && (
-              <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-                {error}
-              </div>
-            )}
+            {error && <ErrorState message={error} />}
+            {loading && <LoadingState label="Combining weather, soil, history & APMC prices..." />}
           </form>
 
           {/* Interactive Maharashtra Map */}

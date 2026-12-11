@@ -3,7 +3,10 @@ import { Inter, Noto_Sans_Devanagari } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { AuthProvider } from "@/context/AuthContext";
-import Navbar from "@/components/Navbar";
+import { LocationProvider } from "@/context/LocationContext";
+import { WeatherProvider } from "@/context/WeatherContext";
+import { NotificationProvider } from "@/context/NotificationContext";
+import AppShell from "@/components/AppShell";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const devanagari = Noto_Sans_Devanagari({
@@ -13,9 +16,9 @@ const devanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "KisanYatra | Integrated Smart Agriculture Platform for Maharashtra",
+  title: "KrishiSetu Smart Agri | Integrated AI & Resource Platform",
   description:
-    "AI-powered Maharashtra Smart Digital Agriculture Platform: Crop Disease Detection, Crop DSS, Yield Prediction, APMC Market Price Prediction, Equipment Rental Map, Worker Connect, and Multilingual Voice Advisory.",
+    "Unified AI & Resource Platform for Indian Farmers: Crop Disease Detection, Crop Advisor, Yield Prediction, APMC Market Prices, Maharashtra DSS, Equipment Rental, Farm Jobs, Workers, and Multilingual Voice Advisory.",
 };
 
 export default function RootLayout({
@@ -25,11 +28,21 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${inter.variable} ${devanagari.variable}`}>
-      <body className="min-h-screen font-sans antialiased" style={{ fontFamily: "var(--font-inter), var(--font-devanagari), sans-serif" }}>
+      <body
+        className="min-h-screen font-sans antialiased"
+        style={{
+          fontFamily: "var(--font-inter), var(--font-devanagari), sans-serif",
+        }}
+      >
         <LanguageProvider>
           <AuthProvider>
-            <Navbar />
-            <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+            <LocationProvider>
+              <WeatherProvider>
+                <NotificationProvider>
+                  <AppShell>{children}</AppShell>
+                </NotificationProvider>
+              </WeatherProvider>
+            </LocationProvider>
           </AuthProvider>
         </LanguageProvider>
       </body>

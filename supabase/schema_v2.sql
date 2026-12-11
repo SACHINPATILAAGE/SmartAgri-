@@ -4,10 +4,19 @@
 
 create extension if not exists "pgcrypto";
 
--- Update profiles role constraint to support 'admin' alongside farmer/worker/owner
+-- Update profiles role constraint to support 'admin' and extended registration fields
 alter table if exists public.profiles drop constraint if exists profiles_role_check;
 alter table if exists public.profiles
   add constraint profiles_role_check check (role in ('farmer', 'worker', 'owner', 'admin'));
+alter table if exists public.profiles add column if not exists first_name text default '';
+alter table if exists public.profiles add column if not exists middle_name text default '';
+alter table if exists public.profiles add column if not exists surname text default '';
+alter table if exists public.profiles add column if not exists dob date;
+alter table if exists public.profiles add column if not exists address text default '';
+alter table if exists public.profiles add column if not exists state text default 'Maharashtra';
+alter table if exists public.profiles add column if not exists district text default 'PUNE';
+alter table if exists public.profiles add column if not exists taluka text default 'Baramati';
+alter table if exists public.profiles add column if not exists otp_verified boolean not null default false;
 
 -- 1. Geographic Hierarchy: State -> District -> Taluka -> Village
 create table if not exists public.agricultural_locations (

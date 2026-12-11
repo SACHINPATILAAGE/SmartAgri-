@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, IndianRupee, Loader2, TrendingUp, Info } from "lucide-react";
+import { IndianRupee, TrendingUp, Info } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
+import { useLocation } from "@/context/LocationContext";
+import { useNotifications } from "@/context/NotificationContext";
 import { API_URL } from "@/lib/config";
 import { SimpleBarList, SimpleLineChart } from "@/components/SimpleCharts";
+import { PageHeader, ErrorState, LoadingState } from "@/components/ui/Primitives";
 
 interface PriceOptions {
   commodities: string[];
@@ -53,8 +55,11 @@ interface PricePrediction {
 
 export default function PricesPage() {
   const { t } = useLanguage();
+  const { district: sharedDistrict } = useLocation();
+  const { pushNotification } = useNotifications();
   const [options, setOptions] = useState<PriceOptions | null>(null);
   const [commodity, setCommodity] = useState("Onion");
+  const [commodityFilter, setCommodityFilter] = useState("");
   const [district, setDistrict] = useState("Nashik");
   const [apmc, setApmc] = useState("Lasalgaon");
   const [month, setMonth] = useState("November");
@@ -79,9 +84,12 @@ export default function PricesPage() {
         const defComm = data.commodities.includes("Onion")
           ? "Onion"
           : data.commodities[0];
-        const defDist = data.districts.includes("Nashik")
-          ? "Nashik"
-          : data.districts[0];
+        const matchedShared = data.districts.find(
+          (d) => d.toUpperCase() === sharedDistrict.toUpperCase()
+        );
+        const defDist =
+          matchedShared ||
+          (data.districts.includes("Nashik") ? "Nashik" : data.districts[0]);
         setCommodity(defComm);
         setDistrict(defDist);
         const apmcs = data.district_apmcs[defDist] || [];
@@ -129,6 +137,11 @@ export default function PricesPage() {
       }
       const data = (await res.json()) as PricePrediction;
       setResult(data);
+      pushNotification({
+        title: `Market Price: ${data.commodity}`,
+        message: `Expected ₹${data.expected_modal_price}/qtl at ${data.apmc} (${data.district})`,
+        category: "ai",
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.error);
     } finally {
@@ -136,47 +149,43 @@ export default function PricesPage() {
     }
   };
 
+  const filteredCommodities = (options?.commodities || []).filter(
+    (c) => !commodityFilter.trim() || c.toLowerCase().includes(commodityFilter.trim().toLowerCase())
+  );
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <Link
-        href="/"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t.common.backHome}
-      </Link>
+      <PageHeader
+        category="Market & Insights"
+        title={t.tiles.pricesTitle}
+        subtitle={t.tiles.pricesDesc}
+        icon={IndianRupee}
+        breadcrumbs={[{ label: "Market & Insights" }, { label: t.nav.prices }]}
+      />
 
       <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-700 text-white">
-            <IndianRupee className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-emerald-950">
-              {t.tiles.pricesTitle}
-            </h1>
-            <p className="text-sm text-emerald-700">{t.tiles.pricesDesc}</p>
-          </div>
-        </div>
-
         {optLoading ? (
-          <div className="mt-6 flex items-center gap-2 text-sm text-emerald-700">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            {t.common.loading}
-          </div>
+          <LoadingState label="Loading APMC commodities & districts..." />
         ) : (
-          <form onSubmit={handlePredict} className="mt-6 space-y-4">
+          <form onSubmit={handlePredict} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase text-emerald-900">
                   Commodity
                 </label>
+                <input
+                  type="text"
+                  value={commodityFilter}
+                  onChange={(e) => setCommodityFilter(e.target.value)}
+                  placeholder="Filter commodity (e.g. Onion, Soybean)..."
+                  className="mb-1.5 w-full rounded-lg border border-emerald-200 px-2.5 py-1.5 text-xs outline-none focus:border-emerald-500"
+                />
                 <select
                   value={commodity}
                   onChange={(e) => setCommodity(e.target.value)}
                   className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2.5 text-sm font-semibold outline-none focus:border-emerald-500"
                 >
-                  {(options?.commodities || []).map((c) => (
+                  {filteredCommodities.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -267,19 +276,15 @@ export default function PricesPage() {
             <button
               type="submit"
               disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60 sm:w-auto"
+              className="rounded-xl bg-emerald-600 px-6 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-700 disabled:opacity-60"
             >
-              {loading && <Loader2 className="h-5 w-5 animate-spin" />}
-              Predict Market Price
+              {loading ? t.common.loading : "Predict Market Price"}
             </button>
           </form>
         )}
 
-        {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <div className="mt-4"><ErrorState message={error} /></div>}
+        {loading && <div className="mt-4"><LoadingState label="Running ExtraTrees market model..." /></div>}
 
         {result && (
           <div className="mt-6 space-y-6">

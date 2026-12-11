@@ -3,20 +3,20 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   Calendar,
   CheckCircle2,
   ClipboardList,
   IndianRupee,
-  Loader2,
   MapPin,
   Plus,
   Users,
 } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
+import { useNotifications } from "@/context/NotificationContext";
 import { createClient } from "@/lib/supabase/client";
 import { DEMO_JOBS, DemoJob, DemoApplication } from "@/lib/config";
+import { PageHeader, ErrorState, LoadingState, EmptyState } from "@/components/ui/Primitives";
 
 const DEMO_JOBS_KEY = "smart_agri_demo_jobs";
 const DEMO_APPS_KEY = "smart_agri_demo_applications";
@@ -24,6 +24,7 @@ const DEMO_APPS_KEY = "smart_agri_demo_applications";
 export default function JobsPage() {
   const { t } = useLanguage();
   const { user, supabaseReady } = useAuth();
+  const { pushNotification } = useNotifications();
 
   const [jobs, setJobs] = useState<DemoJob[]>([]);
   const [appliedJobIds, setAppliedJobIds] = useState<Record<string, string>>({});
@@ -184,6 +185,11 @@ export default function JobsPage() {
         };
         window.localStorage.setItem(DEMO_APPS_KEY, JSON.stringify([newApp, ...aList]));
         setAppliedJobIds((prev) => ({ ...prev, [jobId]: "pending" }));
+        pushNotification({
+          title: "Job Application Submitted",
+          message: "Your application status is now pending farmer review.",
+          category: "job",
+        });
         return;
       }
 
@@ -196,6 +202,11 @@ export default function JobsPage() {
       });
       if (appErr) throw appErr;
       setAppliedJobIds((prev) => ({ ...prev, [jobId]: "pending" }));
+      pushNotification({
+        title: "Job Application Submitted",
+        message: "Your application has been saved.",
+        category: "job",
+      });
     } catch (err) {
       setError(err instanceof Error ? err.message : t.common.error);
     }
@@ -203,33 +214,32 @@ export default function JobsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t.common.backHome}
-        </Link>
-
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/jobs/mine"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-4 py-2.5 text-sm font-bold text-emerald-900 hover:bg-emerald-50"
-          >
-            <ClipboardList className="h-4 w-4" />
-            {t.jobs.manageMine}
-          </Link>
-          <button
-            type="button"
-            onClick={() => setShowPostForm((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-emerald-700"
-          >
-            <Plus className="h-4 w-4" />
-            {t.jobs.postJob}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        category="Agriculture Services"
+        title={t.jobs.title}
+        subtitle={t.jobs.subtitle}
+        icon={Users}
+        breadcrumbs={[{ label: "Agriculture Services" }, { label: t.nav.jobs }]}
+        actions={
+          <>
+            <Link
+              href="/jobs/mine"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-white px-4 py-2 text-xs font-bold text-emerald-900 hover:bg-emerald-50"
+            >
+              <ClipboardList className="h-4 w-4" />
+              Farmer: {t.jobs.manageMine}
+            </Link>
+            <button
+              type="button"
+              onClick={() => setShowPostForm((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-700"
+            >
+              <Plus className="h-4 w-4" />
+              Farmer: {t.jobs.postJob}
+            </button>
+          </>
+        }
+      />
 
       {showPostForm && (
         <form
@@ -327,27 +337,16 @@ export default function JobsPage() {
       )}
 
       <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-700 text-white">
-            <Users className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-emerald-950">{t.jobs.title}</h1>
-            <p className="text-sm text-emerald-700">{t.jobs.subtitle}</p>
-          </div>
-        </div>
+        <h2 className="text-lg font-bold text-emerald-950">
+          Open Agricultural Jobs (Worker View)
+        </h2>
 
-        {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <div className="mt-4"><ErrorState message={error} /></div>}
 
         {loading ? (
-          <div className="mt-8 flex items-center justify-center gap-2 py-10 text-emerald-700">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            {t.common.loading}
-          </div>
+          <div className="mt-6"><LoadingState label={t.common.loading} /></div>
+        ) : jobs.length === 0 ? (
+          <div className="mt-6"><EmptyState title="No open farm jobs right now" /></div>
         ) : (
           <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
             {jobs.map((job) => {

@@ -34,6 +34,9 @@ export default function LoginPage() {
         email: email || `${role}@smartagri.demo`,
         name: name || `Demo ${role.charAt(0).toUpperCase() + role.slice(1)}`,
         role,
+        state: "Maharashtra",
+        district: "PUNE",
+        taluka: village || "Pune",
         village: village || "Pune",
         phone: phone || "9876543210",
       });
@@ -90,10 +93,14 @@ export default function LoginPage() {
       email: `${presetRole}@smartagri.demo`,
       name: presetName,
       role: presetRole,
+      state: "Maharashtra",
+      district: "PUNE",
+      taluka: presetVillage,
       village: presetVillage,
       phone: "9876543210",
     });
-    router.push("/");
+    if (presetRole === "admin") router.push("/admin");
+    else router.push("/");
   };
 
   const roleCards: { value: UserRole; label: string; icon: typeof Sprout }[] = [
@@ -281,7 +288,7 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-5 text-center">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs">
           <button
             type="button"
             onClick={() => {
@@ -289,10 +296,16 @@ export default function LoginPage() {
               setError(null);
               setMessage(null);
             }}
-            className="text-sm font-semibold text-emerald-700 hover:underline"
+            className="font-semibold text-emerald-700 hover:underline"
           >
             {mode === "signin" ? t.auth.switchToSignUp : t.auth.switchToSignIn}
           </button>
+          <a
+            href="/register"
+            className="font-bold text-emerald-800 hover:underline"
+          >
+            Open 5-Step Farmer Registration →
+          </a>
         </div>
       </div>
     </div>
