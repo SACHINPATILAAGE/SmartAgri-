@@ -166,12 +166,13 @@ export default function AdvisePage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         category="Support"
         title={t.advise.title}
         subtitle={t.advise.subtitle}
         icon={MessageSquareText}
+        bannerImage="/images/banner-soil.jpg"
         breadcrumbs={[{ label: "Support" }, { label: t.nav.advise }]}
         actions={
           <div className="flex rounded-xl border border-emerald-200 bg-emerald-50 p-1">

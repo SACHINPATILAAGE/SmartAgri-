@@ -85,12 +85,13 @@ export default function RecommendPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         category="AI Agriculture"
         title={t.recommend.title}
         subtitle={t.recommend.subtitle}
         icon={Sprout}
+        bannerImage="/images/banner-soil.jpg"
         breadcrumbs={[{ label: "AI Agriculture" }, { label: t.nav.recommend }]}
       />
 

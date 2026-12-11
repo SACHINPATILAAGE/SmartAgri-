@@ -269,14 +269,17 @@ export default function RegisterWizardPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         category="Account Onboarding"
         title="5-Step Farmer & Partner Registration"
         subtitle="Complete your identity, location, and farm profile once — reused automatically across all modules."
         icon={UserPlus}
+        bannerImage="/images/hero-farmland.jpg"
         breadcrumbs={[{ label: "Registration" }]}
       />
+
+      <div className="mx-auto max-w-3xl space-y-6">
 
       {/* Stepper */}
       <div className="grid grid-cols-5 gap-2">
@@ -696,6 +699,7 @@ export default function RegisterWizardPage() {
             </button>
           )}
         </div>
+      </div>
       </div>
     </div>
   );

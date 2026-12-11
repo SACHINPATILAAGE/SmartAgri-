@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Upload, Tractor } from "lucide-react";
+import { Loader2, Upload, Tractor } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import { DEMO_EQUIPMENT, DemoEquipment } from "@/lib/config";
+import { PageHeader, ErrorState } from "@/components/ui/Primitives";
 
 const DEMO_EQ_KEY = "smart_agri_demo_equipment";
 
@@ -116,35 +116,24 @@ export default function NewEquipmentPage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <Link
-        href="/rental"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Equipment
-      </Link>
+    <div className="space-y-6">
+      <PageHeader
+        category="Agriculture Services"
+        title={t.rental.listNew}
+        subtitle="Upload photo, condition, deposit, and daily rental rate in Rupees."
+        icon={Tractor}
+        bannerImage="/images/banner-equipment.jpg"
+        breadcrumbs={[
+          { label: "Agriculture Services" },
+          { label: t.nav.rental, href: "/rental" },
+          { label: "List Equipment" },
+        ]}
+      />
 
-      <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-600 text-white">
-            <Tractor className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-emerald-950">{t.rental.listNew}</h1>
-            <p className="text-sm text-emerald-700">
-              Upload photo and set daily rental rate in Rupees.
-            </p>
-          </div>
-        </div>
+      <div className="mx-auto max-w-3xl rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-8">
+        {error && <div className="mb-4"><ErrorState message={error} /></div>}
 
-        {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="mb-1 block text-sm font-semibold text-emerald-950">
               Equipment Name

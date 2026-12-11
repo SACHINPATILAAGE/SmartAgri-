@@ -16,6 +16,8 @@ export function PageHeader({
   icon: Icon,
   breadcrumbs = [],
   actions,
+  bannerImage,
+  tone = "emerald",
 }: {
   title: string;
   subtitle?: string;
@@ -23,11 +25,18 @@ export function PageHeader({
   icon?: React.ComponentType<{ className?: string }>;
   breadcrumbs?: BreadcrumbItem[];
   actions?: React.ReactNode;
+  bannerImage?: string;
+  tone?: "emerald" | "slate";
 }) {
+  const hasBanner = Boolean(bannerImage);
+
   return (
-    <div className="mb-6 space-y-3">
+    <div className="space-y-3">
       {breadcrumbs.length > 0 && (
-        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-emerald-700">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-emerald-700"
+        >
           <Link href="/" className="hover:text-emerald-950 hover:underline">
             Dashboard
           </Link>
@@ -46,28 +55,79 @@ export function PageHeader({
         </nav>
       )}
 
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-emerald-200/80 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
-        <div className="flex items-start gap-3.5">
-          {Icon && (
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-sm">
-              <Icon className="h-6 w-6" />
+      <div
+        className={`relative overflow-hidden rounded-2xl border shadow-sm ${
+          hasBanner
+            ? "border-emerald-900/20 text-white"
+            : tone === "slate"
+            ? "border-slate-800 bg-slate-900 text-white"
+            : "border-emerald-200/80 bg-white text-emerald-950"
+        }`}
+      >
+        {bannerImage && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={bannerImage}
+              alt=""
+              aria-hidden="true"
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+            <div
+              className={`absolute inset-0 ${
+                tone === "slate"
+                  ? "bg-gradient-to-r from-slate-950/92 via-slate-900/85 to-slate-900/70"
+                  : "bg-gradient-to-r from-emerald-950/92 via-emerald-900/82 to-emerald-800/65"
+              }`}
+            />
+          </>
+        )}
+
+        <div className="relative flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-7">
+          <div className="flex items-start gap-4">
+            {Icon && (
+              <div
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl shadow-sm ${
+                  hasBanner || tone === "slate"
+                    ? "border border-white/20 bg-white/15 text-white backdrop-blur-sm"
+                    : "bg-emerald-600 text-white"
+                }`}
+              >
+                <Icon className="h-6 w-6" />
+              </div>
+            )}
+            <div>
+              {category && (
+                <span
+                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                    hasBanner || tone === "slate"
+                      ? "bg-white/15 text-emerald-100 backdrop-blur-sm"
+                      : "bg-emerald-50 text-emerald-700"
+                  }`}
+                >
+                  {category}
+                </span>
+              )}
+              <h1 className="mt-1 text-xl font-extrabold tracking-tight sm:text-2xl">
+                {title}
+              </h1>
+              {subtitle && (
+                <p
+                  className={`mt-1 max-w-2xl text-sm ${
+                    hasBanner || tone === "slate"
+                      ? "text-emerald-100/90"
+                      : "text-emerald-800/80"
+                  }`}
+                >
+                  {subtitle}
+                </p>
+              )}
             </div>
-          )}
-          <div>
-            {category && (
-              <span className="inline-block rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
-                {category}
-              </span>
-            )}
-            <h1 className="mt-0.5 text-xl font-bold tracking-tight text-emerald-950 sm:text-2xl">
-              {title}
-            </h1>
-            {subtitle && (
-              <p className="mt-0.5 text-sm text-emerald-800/80">{subtitle}</p>
-            )}
           </div>
+          {actions && (
+            <div className="flex flex-wrap items-center gap-2">{actions}</div>
+          )}
         </div>
-        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </div>
   );
@@ -75,7 +135,7 @@ export function PageHeader({
 
 export function LoadingState({ label = "Loading..." }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-emerald-100 bg-white py-12 text-sm font-medium text-emerald-700">
+    <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-emerald-100 bg-white py-12 text-sm font-medium text-emerald-700 shadow-xs">
       <Loader2 className="h-6 w-6 animate-spin text-emerald-600" />
       <span>{label}</span>
     </div>
@@ -128,4 +188,3 @@ export function EmptyState({
     </div>
   );
 }
-

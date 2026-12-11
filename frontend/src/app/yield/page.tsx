@@ -133,12 +133,13 @@ export default function YieldPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         category="AI Agriculture"
         title={t.yield.title}
         subtitle={t.yield.subtitle}
         icon={TrendingUp}
+        bannerImage="/images/banner-yield.jpg"
         breadcrumbs={[{ label: "AI Agriculture" }, { label: t.nav.yield }]}
       />
 

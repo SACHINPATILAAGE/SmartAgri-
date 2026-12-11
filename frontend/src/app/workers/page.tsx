@@ -163,12 +163,13 @@ export default function WorkersPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         category="Agriculture Services"
         title={t.tiles.workersTitle}
         subtitle={t.tiles.workersDesc}
         icon={UserCheck}
+        bannerImage="/images/banner-yield.jpg"
         breadcrumbs={[{ label: "Agriculture Services" }, { label: t.nav.workers }]}
         actions={
           <>

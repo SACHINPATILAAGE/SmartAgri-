@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { ArrowLeft, Check, ClipboardList, Loader2, X } from "lucide-react";
+import { Check, ClipboardList, X } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import { DEMO_JOBS, DemoJob, DemoApplication } from "@/lib/config";
+import { PageHeader, LoadingState, ErrorState, EmptyState } from "@/components/ui/Primitives";
 
 const DEMO_JOBS_KEY = "smart_agri_demo_jobs";
 const DEMO_APPS_KEY = "smart_agri_demo_applications";
@@ -155,49 +155,36 @@ export default function MyJobsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <Link
-        href="/jobs"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to All Jobs
-      </Link>
+    <div className="space-y-6">
+      <PageHeader
+        category="Agriculture Services"
+        title={t.jobs.manageMine}
+        subtitle="Review worker applications and accept workers for your farm jobs."
+        icon={ClipboardList}
+        bannerImage="/images/hero-farmland.jpg"
+        breadcrumbs={[
+          { label: "Agriculture Services" },
+          { label: t.nav.jobs, href: "/jobs" },
+          { label: "My Posted Jobs" },
+        ]}
+      />
 
       <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
-        <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-green-700 text-white">
-            <ClipboardList className="h-6 w-6" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-emerald-950">{t.jobs.manageMine}</h1>
-            <p className="text-sm text-emerald-700">
-              Review worker applications and accept workers for your farm jobs.
-            </p>
-          </div>
-        </div>
-
-        {error && (
-          <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </div>
-        )}
+        {error && <div className="mb-4"><ErrorState message={error} /></div>}
 
         {!user ? (
-          <div className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
             {t.common.loginRequired}
           </div>
         ) : loading ? (
-          <div className="mt-8 flex items-center justify-center gap-2 py-10 text-emerald-700">
-            <Loader2 className="h-5 w-5 animate-spin" />
-            {t.common.loading}
-          </div>
+          <LoadingState label={t.common.loading} />
         ) : jobs.length === 0 ? (
-          <div className="mt-6 rounded-xl bg-emerald-50 p-6 text-center text-sm text-emerald-800">
-            You have not posted any jobs yet. Go back to Post a Job.
-          </div>
+          <EmptyState
+            title="You have not posted any jobs yet"
+            description="Go back to Farm Jobs to post your first agricultural work requirement."
+          />
         ) : (
-          <div className="mt-6 space-y-4">
+          <div className="space-y-4">
             {jobs.map((job) => (
               <div
                 key={job.id}

@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sprout, Tractor, Users, CheckCircle2, ShieldCheck } from "lucide-react";
+import { Sprout, Tractor, Users, CheckCircle2, ShieldCheck, LogIn } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth, UserRole } from "@/context/AuthContext";
 import { createClient } from "@/lib/supabase/client";
+import { PageHeader } from "@/components/ui/Primitives";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -111,12 +112,17 @@ export default function LoginPage() {
   ];
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 py-4">
-      <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 className="text-2xl font-bold text-emerald-950">
-          {mode === "signin" ? t.auth.signInTitle : t.auth.signUpTitle}
-        </h1>
-        <p className="mt-1 text-sm text-emerald-700">{t.auth.welcome}</p>
+    <div className="space-y-6">
+      <PageHeader
+        category="Account Access"
+        title={mode === "signin" ? t.auth.signInTitle : t.auth.signUpTitle}
+        subtitle={t.auth.welcome}
+        icon={LogIn}
+        bannerImage="/images/hero-farmland.jpg"
+        breadcrumbs={[{ label: "Login" }]}
+      />
+
+      <div className="mx-auto max-w-xl rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm sm:p-8">
 
         {!supabaseReady && (
           <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">

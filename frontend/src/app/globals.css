@@ -3,7 +3,12 @@
 @tailwind utilities;
 
 body {
-  background-color: #f4fbf6;
+  background-color: #f4faf6;
   color: #0f291e;
 }
 
+@layer utilities {
+  .agri-card {
+    @apply rounded-2xl border border-emerald-200/80 bg-white shadow-sm transition duration-200;
+  }
+}

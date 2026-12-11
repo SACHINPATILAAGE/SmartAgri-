@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
-  ArrowLeft,
   Calendar,
   CheckCircle2,
   IndianRupee,
@@ -16,6 +14,7 @@ import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { createClient } from "@/lib/supabase/client";
 import { DEMO_EQUIPMENT, DemoEquipment } from "@/lib/config";
+import { PageHeader, LoadingState, ErrorState } from "@/components/ui/Primitives";
 
 const DEMO_EQ_KEY = "smart_agri_demo_equipment";
 const DEMO_BOOKINGS_KEY = "smart_agri_demo_bookings";
@@ -166,40 +165,42 @@ export default function EquipmentDetailPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center gap-2 py-16 text-emerald-700">
-        <Loader2 className="h-5 w-5 animate-spin" />
-        {t.common.loading}
-      </div>
-    );
+    return <LoadingState label={t.common.loading} />;
   }
 
   if (!item) {
     return (
-      <div className="space-y-4">
-        <Link
-          href="/rental"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Back to Equipment
-        </Link>
-        <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-800">
-          Equipment listing not found.
-        </div>
+      <div className="space-y-6">
+        <PageHeader
+          category="Agriculture Services"
+          title="Equipment Not Found"
+          icon={Tractor}
+          bannerImage="/images/banner-equipment.jpg"
+          breadcrumbs={[
+            { label: "Agriculture Services" },
+            { label: t.nav.rental, href: "/rental" },
+            { label: "Details" },
+          ]}
+        />
+        <ErrorState message="Equipment listing not found." />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <Link
-        href="/rental"
-        className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700 hover:underline"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to Equipment
-      </Link>
+    <div className="space-y-6">
+      <PageHeader
+        category="Agriculture Services"
+        title={item.name}
+        subtitle={`${item.type} · ${item.village} · Owner: ${item.owner_name}`}
+        icon={Tractor}
+        bannerImage="/images/banner-equipment.jpg"
+        breadcrumbs={[
+          { label: "Agriculture Services" },
+          { label: t.nav.rental, href: "/rental" },
+          { label: item.name },
+        ]}
+      />
 
       <div className="grid grid-cols-1 gap-6 rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm md:grid-cols-2">
         <div className="space-y-4">

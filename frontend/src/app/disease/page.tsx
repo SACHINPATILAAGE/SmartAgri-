@@ -97,12 +97,13 @@ export default function DiseasePage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         category="AI Agriculture"
         title={t.disease.title}
         subtitle={t.disease.subtitle}
         icon={Leaf}
+        bannerImage="/images/banner-disease.jpg"
         breadcrumbs={[{ label: "AI Agriculture" }, { label: t.nav.disease }]}
       />
 

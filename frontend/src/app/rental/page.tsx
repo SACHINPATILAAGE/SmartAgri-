@@ -127,6 +127,7 @@ export default function RentalListPage() {
         title={t.rental.title}
         subtitle={t.rental.subtitle}
         icon={Tractor}
+        bannerImage="/images/banner-equipment.jpg"
         breadcrumbs={[{ label: "Agriculture Services" }, { label: t.nav.rental }]}
         actions={
           <>

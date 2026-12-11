@@ -6,12 +6,13 @@ import { PageHeader } from "@/components/ui/Primitives";
 
 export default function SupportPage() {
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         category="Support"
         title="Help & Farmer Support Center"
         subtitle="Guidance on using KrishiSetu AI tools, official helplines, and dataset transparency."
         icon={HelpCircle}
+        bannerImage="/images/hero-farmland.jpg"
         breadcrumbs={[{ label: "Support" }, { label: "Help & Support" }]}
       />
 

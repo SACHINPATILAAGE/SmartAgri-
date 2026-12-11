@@ -154,12 +154,13 @@ export default function PricesPage() {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="space-y-6">
       <PageHeader
         category="Market & Insights"
         title={t.tiles.pricesTitle}
         subtitle={t.tiles.pricesDesc}
         icon={IndianRupee}
+        bannerImage="/images/banner-market.jpg"
         breadcrumbs={[{ label: "Market & Insights" }, { label: t.nav.prices }]}
       />
 

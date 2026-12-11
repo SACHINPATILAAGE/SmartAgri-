@@ -133,7 +133,8 @@ export default function AdminDashboardPage() {
 
   if (!isAdmin) {
     return (
-      <div className="mx-auto max-w-xl py-12">
+      <div className="space-y-6">
+        <div className="mx-auto max-w-xl py-8">
         <div className="rounded-2xl border border-slate-300 bg-white p-8 text-center shadow-sm">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-white">
             <Lock className="h-7 w-7" />
@@ -160,6 +161,7 @@ export default function AdminDashboardPage() {
             </Link>
           </div>
         </div>
+        </div>
       </div>
     );
   }
@@ -168,7 +170,7 @@ export default function AdminDashboardPage() {
   const yieldBench = metrics?.evaluation_report?.yield_model;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
+    <div className="space-y-6">
       {/* Separate Administrative Header */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900 p-6 text-white shadow-sm">
         <div className="flex items-center gap-3.5">

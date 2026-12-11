@@ -219,6 +219,7 @@ export default function JobsPage() {
         title={t.jobs.title}
         subtitle={t.jobs.subtitle}
         icon={Users}
+        bannerImage="/images/hero-farmland.jpg"
         breadcrumbs={[{ label: "Agriculture Services" }, { label: t.nav.jobs }]}
         actions={
           <>
